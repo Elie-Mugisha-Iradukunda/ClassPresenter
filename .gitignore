@@ -1,0 +1,29 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+out/
+bin/
+coverage/
+
+# Environment & local secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Local SQLite / temp / logs
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.log
+tmp/
+temp/
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
