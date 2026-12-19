@@ -2,7 +2,7 @@
   "name": "class-presenter",
   "version": "1.0.0",
   "description": "Offline-first desktop presenter and assignment tracker for lecturers",
-  "main": "electron/main.js",
+  "main": "dist/electron/main.js",
   "scripts": {
     "start": "electron .",
     "dev": "concurrently \"tsc --watch\" \"electron .\"",
