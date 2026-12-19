@@ -2,11 +2,13 @@
   "name": "class-presenter",
   "version": "1.0.0",
   "description": "Offline-first desktop presenter and assignment tracker for lecturers",
-  "main": "dist/electron/main.js",
+  "main": "dist-electron/main.js",
   "scripts": {
-    "start": "electron .",
-    "dev": "concurrently \"tsc --watch\" \"electron .\"",
-    "build": "tsc"
+    "dev": "npm run build:electron && concurrently -k -n vite,electron -c cyan,magenta \"vite\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .\"",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build:renderer": "vite build",
+    "build": "npm run build:electron && npm run build:renderer",
+    "start": "electron ."
   },
   "keywords": [
     "electron",
@@ -19,19 +21,23 @@
   "license": "MIT",
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^22.10.0",
+    "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "concurrently": "^9.1.0",
-    "electron": "^33.0.0",
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
+    "electron": "^45.8.1",
     "tailwindcss": "^4.3.5",
-    "ts-node": "^10.9.2",
     "typescript": "^5.6.0",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "wait-on": "^9.5.1"
   },
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "allowScripts": {
+    "electron@45.8.1": true
   }
 }

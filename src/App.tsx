@@ -1,21 +1,13 @@
-import { useState } from 'react';
 import { Splash } from './components/Splash';
 import { MainContent } from './components/MainContent';
 
+/**
+ * The main process loads the same bundle in two windows:
+ *   ?window=splash -> the small launch window
+ *   ?window=main   -> the main application window
+ */
 export function App() {
-  const [isSplashVisible, setIsSplashVisible] = useState(true);
+  const windowKind = new URLSearchParams(window.location.search).get('window');
 
-  const handleSplashDismiss = () => {
-    setIsSplashVisible(false);
-  };
-
-  return (
-    <div className="min-h-screen">
-      {isSplashVisible ? (
-        <Splash onDismiss={handleSplashDismiss} />
-      ) : (
-        <MainContent />
-      )}
-    </div>
-  );
+  return windowKind === 'splash' ? <Splash /> : <MainContent />;
 }
