@@ -1,0 +1,27 @@
+{
+  "name": "class-presenter",
+  "version": "1.0.0",
+  "description": "Offline-first desktop presenter and assignment tracker for lecturers",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "concurrently \"tsc --watch\" \"electron .\"",
+    "build": "tsc"
+  },
+  "keywords": [
+    "electron",
+    "typescript",
+    "desktop",
+    "lecturer",
+    "offline-first"
+  ],
+  "author": "Elie Mugisha Iradukunda",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "concurrently": "^9.1.0",
+    "electron": "^33.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.6.0"
+  }
+}
