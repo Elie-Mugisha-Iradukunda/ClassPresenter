@@ -1,5 +1,7 @@
 import { app, BrowserWindow } from 'electron';
 import path from 'node:path';
+import { installAppMenu } from './menu';
+import { installSecurityGuards } from './security';
 
 let mainWindow: BrowserWindow | null = null;
 let splashWindow: BrowserWindow | null = null;
@@ -56,6 +58,9 @@ function createSplashWindow(): void {
     },
   });
 
+  // The splash window never shows a menu bar
+  splashWindow.setMenu(null);
+
   splashWindow.once('ready-to-show', () => {
     const splash = splashWindow;
     if (!splash) return;
@@ -111,6 +116,10 @@ function createMainWindow(): void {
 }
 
 app.whenReady().then(() => {
+  // Guards must be in place before any window or page is created
+  installSecurityGuards(isDev, VITE_DEV_URL);
+  installAppMenu(isDev);
+
   launchStartedAt = Date.now();
   createSplashWindow();
   createMainWindow();
