@@ -5,9 +5,10 @@
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "npm run build:electron && concurrently -k -n vite,electron -c cyan,magenta \"vite\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .\"",
-    "build:electron": "tsc -p tsconfig.electron.json",
+    "build:electron": "@electron/rebuild && tsc -p tsconfig.electron.json",
     "build:renderer": "vite build",
     "build": "npm run build:electron && npm run build:renderer",
+    "rebuild": "@electron/rebuild",
     "start": "electron ."
   },
   "keywords": [
@@ -20,6 +21,7 @@
   "author": "Elie Mugisha Iradukunda",
   "license": "MIT",
   "devDependencies": {
+    "@electron/rebuild": "^4.2.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
@@ -34,10 +36,12 @@
     "wait-on": "^9.5.1"
   },
   "dependencies": {
+    "better-sqlite3": "^13.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "allowScripts": {
-    "electron@45.8.1": true
+    "electron@45.8.1": true,
+    "better-sqlite3@13.2.0": true
   }
 }
