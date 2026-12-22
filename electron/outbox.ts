@@ -33,3 +33,24 @@ export function listPendingOutbox(): OutboxEntry[] {
 
   return rows;
 }
+
+/**
+ * Mark an outbox entry as synced after the cloud acknowledges it.
+ * Sets synced_at to the current time.
+ *
+ * @param id - The outbox entry ID to mark as synced
+ * @returns true if an entry was updated, false if no entry matched
+ */
+export function markSynced(id: string): boolean {
+  const database = getDatabase();
+
+  const result = database
+    .prepare(
+      `UPDATE sync_outbox
+       SET synced_at = datetime('now')
+       WHERE id = ? AND synced_at IS NULL`
+    )
+    .run(id) as Database.RunResult;
+
+  return result.changes > 0;
+}
