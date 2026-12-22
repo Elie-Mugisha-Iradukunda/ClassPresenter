@@ -2,6 +2,7 @@ import { app, BrowserWindow } from 'electron';
 import path from 'node:path';
 import { installAppMenu } from './menu';
 import { installSecurityGuards } from './security';
+import { initDatabase, closeDatabase } from './db';
 
 let mainWindow: BrowserWindow | null = null;
 let splashWindow: BrowserWindow | null = null;
@@ -120,6 +121,10 @@ app.whenReady().then(() => {
   installSecurityGuards(isDev, VITE_DEV_URL);
   installAppMenu(isDev);
 
+  // Initialize the local SQLite database
+  const dbPath = path.join(app.getPath('userData'), 'class-presenter.sqlite');
+  initDatabase(dbPath);
+
   launchStartedAt = Date.now();
   createSplashWindow();
   createMainWindow();
@@ -129,6 +134,10 @@ app.whenReady().then(() => {
       createMainWindow();
     }
   });
+});
+
+app.on('before-quit', () => {
+  closeDatabase();
 });
 
 app.on('window-all-closed', () => {
