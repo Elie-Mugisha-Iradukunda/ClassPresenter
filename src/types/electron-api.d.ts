@@ -21,6 +21,16 @@ export interface ElectronAPI {
     created_at: string;
     updated_at: string;
   } | null>;
+
+  // Progress tracking (Feature #3, Step 3.2)
+  recordProgress: (cohortId: string, deckId: string, slideNumber: number) => Promise<unknown>;
+  getProgress: (cohortId: string, deckId: string) => Promise<{
+    id: string;
+    cohort_id: string;
+    deck_id: string;
+    slide_number: number;
+    updated_at: string;
+  } | null>;
 }
 
 declare global {

@@ -4,6 +4,7 @@ import { installAppMenu } from './menu';
 import { installSecurityGuards } from './security';
 import { initDatabase, closeDatabase, getDatabase } from './db';
 import { createSchema } from './schema';
+import { atomic } from './atomic';
 
 let mainWindow: BrowserWindow | null = null;
 let splashWindow: BrowserWindow | null = null;
@@ -145,6 +146,47 @@ app.whenReady().then(() => {
   ipcMain.handle('cohort:get', async (_event, cohortId: string) => {
     const db = getDatabase();
     return db.prepare('SELECT * FROM cohorts WHERE id = ?').get(cohortId);
+  });
+
+  // IPC handlers for progress tracking (Feature #3, Step 3.2)
+  // Records where a cohort stopped in a deck (P1: lost stopping point)
+  ipcMain.handle('progress:record', async (_event, { cohortId, deckId, slideNumber }) => {
+    const db = getDatabase();
+
+    return atomic(() => {
+      // Upsert the stopping point
+      db.prepare(
+        `INSERT INTO progress (id, cohort_id, deck_id, slide_number, updated_at)
+         VALUES (?, ?, ?, ?, datetime('now'))
+         ON CONFLICT(cohort_id, deck_id) DO UPDATE SET
+           slide_number = excluded.slide_number,
+           updated_at = datetime('now')`
+      ).run(
+        `${cohortId}-${deckId}`,
+        cohortId,
+        deckId,
+        slideNumber
+      );
+
+      // Outbox entry so Feature #9 can sync this change to the cloud
+      db.prepare(
+        `INSERT INTO sync_outbox (id, table_name, record_id, operation, payload)
+         VALUES (?, ?, ?, ?, ?)`
+      ).run(
+        `progress-${Date.now()}`,
+        'progress',
+        `${cohortId}-${deckId}`,
+        'upsert',
+        JSON.stringify({ cohortId, deckId, slideNumber })
+      );
+    });
+  });
+
+  ipcMain.handle('progress:get', async (_event, { cohortId, deckId }) => {
+    const db = getDatabase();
+    return db.prepare(
+      'SELECT * FROM progress WHERE cohort_id = ? AND deck_id = ?'
+    ).get(cohortId, deckId);
   });
 
   launchStartedAt = Date.now();
