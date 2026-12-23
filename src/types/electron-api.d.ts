@@ -106,6 +106,26 @@ export interface ElectronAPI {
     end_time?: string;
   }) => Promise<{ id: string; changes: number }>;
   deleteSchedule: (id: string) => Promise<{ id: string; changes: number }>;
+
+  // Reminder operations (Feature #4, Step 4.3)
+  getUpcomingAssignments: (cohortId: string) => Promise<Array<{
+    id: string;
+    cohort_id: string;
+    title: string;
+    description: string | null;
+    release_date: string | null;
+    due_date: string | null;
+    created_at: string;
+    updated_at: string;
+  }>>;
+  getScheduleToday: (cohortId: string) => Promise<Array<{
+    id: string;
+    cohort_id: string;
+    day_of_week: number;
+    start_time: string;
+    end_time: string;
+    created_at: string;
+  }>>;
 }
 
 declare global {

@@ -396,6 +396,27 @@ app.whenReady().then(() => {
     });
   });
 
+  // IPC handlers for reminders (Feature #4, Step 4.3)
+  // Surfaces upcoming assignments and today's schedule entries (P2)
+  ipcMain.handle('reminder:upcoming-assignments', async (_event, cohortId: string) => {
+    const db = getDatabase();
+    const sevenDaysFromNow = new Date();
+    sevenDaysFromNow.setDate(sevenDaysFromNow.getDate() + 7);
+    return db.prepare(
+      `SELECT * FROM assignments
+       WHERE cohort_id = ? AND due_date IS NOT NULL AND due_date <= ?
+       ORDER BY due_date ASC`
+    ).all(cohortId, sevenDaysFromNow.toISOString().split('T')[0]);
+  });
+
+  ipcMain.handle('reminder:schedule-today', async (_event, cohortId: string) => {
+    const db = getDatabase();
+    const today = new Date().getDay(); // 0 = Sunday, 1 = Monday, etc.
+    return db.prepare(
+      'SELECT * FROM schedules WHERE cohort_id = ? AND day_of_week = ? ORDER BY start_time ASC'
+    ).all(cohortId, today);
+  });
+
   launchStartedAt = Date.now();
   createSplashWindow();
   createMainWindow();

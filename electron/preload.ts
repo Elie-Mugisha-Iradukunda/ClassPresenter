@@ -46,4 +46,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('schedule:update', { id, ...updates }),
   deleteSchedule: (id: string): Promise<unknown> =>
     ipcRenderer.invoke('schedule:delete', { id }),
+
+  // Reminder operations (Feature #4, Step 4.3)
+  getUpcomingAssignments: (cohortId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('reminder:upcoming-assignments', cohortId),
+  getScheduleToday: (cohortId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('reminder:schedule-today', cohortId),
 });
