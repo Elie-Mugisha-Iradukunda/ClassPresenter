@@ -154,6 +154,12 @@ app.whenReady().then(() => {
     const db = getDatabase();
 
     return atomic(() => {
+      // Check if this is an insert or update for the outbox entry
+      const existing = db.prepare(
+        'SELECT 1 FROM progress WHERE cohort_id = ? AND deck_id = ?'
+      ).get(cohortId, deckId);
+      const operation = existing ? 'update' : 'insert';
+
       // Upsert the stopping point
       db.prepare(
         `INSERT INTO progress (id, cohort_id, deck_id, slide_number, updated_at)
@@ -176,7 +182,7 @@ app.whenReady().then(() => {
         `progress-${Date.now()}`,
         'progress',
         `${cohortId}-${deckId}`,
-        'upsert',
+        operation,
         JSON.stringify({ cohortId, deckId, slideNumber })
       );
     });
@@ -187,6 +193,14 @@ app.whenReady().then(() => {
     return db.prepare(
       'SELECT * FROM progress WHERE cohort_id = ? AND deck_id = ?'
     ).get(cohortId, deckId);
+  });
+
+  // List all saved stopping points for a cohort (one-click resume source)
+  ipcMain.handle('progress:list-by-cohort', async (_event, cohortId: string) => {
+    const db = getDatabase();
+    return db.prepare(
+      'SELECT * FROM progress WHERE cohort_id = ? ORDER BY updated_at DESC'
+    ).all(cohortId);
   });
 
   launchStartedAt = Date.now();

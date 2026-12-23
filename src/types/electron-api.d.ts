@@ -31,6 +31,13 @@ export interface ElectronAPI {
     slide_number: number;
     updated_at: string;
   } | null>;
+  listProgressForCohort: (cohortId: string) => Promise<Array<{
+    id: string;
+    cohort_id: string;
+    deck_id: string;
+    slide_number: number;
+    updated_at: string;
+  }>>;
 }
 
 declare global {

@@ -24,6 +24,7 @@ export function CohortRegistry() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [totalSlides, setTotalSlides] = useState(0);
   const [savedProgress, setSavedProgress] = useState<Progress | null>(null);
+  const [savedPositions, setSavedPositions] = useState<Progress[]>([]);
   const [isAutoTracking, setIsAutoTracking] = useState(false);
   const [newId, setNewId] = useState('');
   const [newName, setNewName] = useState('');
@@ -73,8 +74,10 @@ export function CohortRegistry() {
       setCurrentSlide(0);
       setTotalSlides(0);
       setSavedProgress(null);
+      setSavedPositions([]);
       setIsAutoTracking(false);
       isTrackingRef.current = false;
+      await loadSavedPositions();
       setMessage(`Selected: ${cohort?.name}`);
     } catch (err) {
       setMessage('Error selecting cohort: ' + (err as Error).message);
@@ -98,6 +101,16 @@ export function CohortRegistry() {
     }
   }, [selectedCohort, deckId, electronAPI]);
 
+  const loadSavedPositions = useCallback(async () => {
+    if (!selectedCohort) return;
+    try {
+      const data = await electronAPI.listProgressForCohort(selectedCohort.id);
+      setSavedPositions(data as Progress[]);
+    } catch (err) {
+      setMessage('Error loading saved positions: ' + (err as Error).message);
+    }
+  }, [selectedCohort, electronAPI]);
+
   const recordStoppingPoint = useCallback(
     async (slide: number) => {
       if (!selectedCohort || !deckId) return;
@@ -110,6 +123,19 @@ export function CohortRegistry() {
     },
     [selectedCohort, deckId, electronAPI]
   );
+
+  const resumePosition = async (deck: string, slide: number) => {
+    if (!selectedCohort) return;
+    setDeckId(deck);
+    setCurrentSlide(slide);
+    setTotalSlides(0);
+    setIsAutoTracking(false);
+    isTrackingRef.current = false;
+    await loadSavedProgress();
+    setMessage(
+      `Resumed ${selectedCohort.name} at slide ${slide} in deck "${deck}"`
+    );
+  };
 
   const startTracking = async () => {
     if (!selectedCohort || !deckId) {
@@ -449,6 +475,51 @@ export function CohortRegistry() {
                 )}
               </div>
             </div>
+          </div>
+        )}
+
+        {/* Your Saved Positions — one-click resume */}
+        {selectedCohort && savedPositions.length > 0 && (
+          <div className="bg-white p-6 rounded-lg shadow mt-8">
+            <h2 className="text-xl font-semibold mb-4">
+              Your Saved Stopping Points — {selectedCohort.name}
+            </h2>
+            <p className="text-brand-600 mb-4">
+              Click Resume to open a deck at where this cohort last stopped.
+            </p>
+            <table className="w-full border-collapse border border-brand-200">
+              <thead>
+                <tr className="bg-brand-50 text-brand-600">
+                  <th className="border border-brand-200 px-4 py-2 text-left">Deck</th>
+                  <th className="border border-brand-200 px-4 py-2 text-left">Slide</th>
+                  <th className="border border-brand-200 px-4 py-2 text-left">Saved At</th>
+                  <th className="border border-brand-200 px-4 py-2 text-left">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {savedPositions.map((p) => (
+                  <tr key={p.id} className="hover:bg-brand-50">
+                    <td className="border border-brand-200 px-4 py-2 font-mono text-sm">
+                      {p.deck_id}
+                    </td>
+                    <td className="border border-brand-200 px-4 py-2">
+                      <span className="text-brand-900 font-bold">{p.slide_number}</span>
+                    </td>
+                    <td className="border border-brand-200 px-4 py-2 text-sm text-brand-500">
+                      {p.updated_at}
+                    </td>
+                    <td className="border border-brand-200 px-4 py-2">
+                      <button
+                        onClick={() => resumePosition(p.deck_id, p.slide_number)}
+                        className="bg-brand-900 text-white px-4 py-1.5 rounded hover:bg-brand-800 text-sm transition"
+                      >
+                        Resume
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
 

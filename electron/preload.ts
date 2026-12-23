@@ -20,4 +20,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('progress:record', { cohortId, deckId, slideNumber }),
   getProgress: (cohortId: string, deckId: string): Promise<unknown> =>
     ipcRenderer.invoke('progress:get', { cohortId, deckId }),
+  listProgressForCohort: (cohortId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('progress:list-by-cohort', cohortId),
 });
