@@ -422,6 +422,36 @@ export function CohortRegistry() {
                   </div>
                 </div>
 
+                {/* Visual indicator: saved vs current position */}
+                {savedProgress && isAutoTracking && (
+                  <div
+                    className={`p-3 rounded-lg text-sm font-medium ${
+                      currentSlide === savedProgress.slide_number
+                        ? 'bg-brand-100 text-brand-900 border border-brand-200'
+                        : currentSlide > savedProgress.slide_number
+                        ? 'bg-brand-50 text-brand-900 border border-brand-300'
+                        : 'bg-brand-100 text-brand-900 border border-brand-200'
+                    }`}
+                  >
+                    {currentSlide === savedProgress.slide_number ? (
+                      <>
+                        <span className="text-xs text-brand-600 uppercase block mb-1">At Saved Position</span>
+                        Slide {currentSlide} — you're right where {selectedCohort?.name} left off.
+                      </>
+                    ) : currentSlide > savedProgress.slide_number ? (
+                      <>
+                        <span className="text-xs text-brand-600 uppercase block mb-1">Ahead of Saved Position</span>
+                        Slide {currentSlide} — {currentSlide - savedProgress.slide_number} slide(s) past where {selectedCohort?.name} stopped.
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-xs text-brand-600 uppercase block mb-1">Behind Saved Position</span>
+                        Slide {currentSlide} — {savedProgress.slide_number - currentSlide} slide(s) before where {selectedCohort?.name} stopped.
+                      </>
+                    )}
+                  </div>
+                )}
+
                 <div className="flex gap-2">
                   <button
                     onClick={prevSlide}
