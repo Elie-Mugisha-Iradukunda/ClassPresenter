@@ -27,6 +27,17 @@ export function createSchema(): void {
       updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS decks (
+      id          TEXT PRIMARY KEY,
+      cohort_id   TEXT NOT NULL REFERENCES cohorts(id) ON DELETE CASCADE,
+      name        TEXT NOT NULL,
+      total_slides INTEGER NOT NULL DEFAULT 0,
+      file_path   TEXT,
+      file_type   TEXT DEFAULT 'deck',
+      created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE TABLE IF NOT EXISTS progress (
       id            TEXT PRIMARY KEY,
       cohort_id     TEXT NOT NULL REFERENCES cohorts(id) ON DELETE CASCADE,

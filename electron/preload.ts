@@ -92,4 +92,22 @@ contextBridge.exposeInMainWorld('electronAPI', {
       totalSlides,
       currentSlide,
     }),
+
+  // Deck operations (Feature #5 - deck metadata)
+  deckGet: (id: string): Promise<unknown> =>
+    ipcRenderer.invoke('deck:get', id),
+  deckGetOrCreate: (
+    id: string,
+    name: string,
+    totalSlides: number,
+    cohortId: string
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('deck:get-or-create', { id, name, totalSlides, cohortId }),
+  deckUpdateTotalSlides: (
+    id: string,
+    totalSlides: number
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('deck:update-total-slides', { id, totalSlides }),
+  deckListByCohort: (cohortId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('deck:list-by-cohort', cohortId),
 });

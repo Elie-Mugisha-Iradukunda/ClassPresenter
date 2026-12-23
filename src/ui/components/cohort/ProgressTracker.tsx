@@ -1,21 +1,23 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Progress } from '../../../domain/progress/progress.entity';
-import type { TimingEventType, CreateTimingEventInput } from '../../../domain/timing/timing-event.entity';
+import type { TimingEventType } from '../../../domain/timing/timing-event.entity';
 import { ProgressRepositoryIpc } from '../../../adapters/ipc/progress.ipc';
 import { TimingEventRepositoryIpc } from '../../../adapters/ipc/timing.ipc';
+import { DeckRepositoryIpc } from '../../../adapters/ipc/deck.ipc';
 
 const progressRepo = new ProgressRepositoryIpc();
 const timingRepo = new TimingEventRepositoryIpc();
+const deckRepo = new DeckRepositoryIpc();
 
 interface ProgressTrackerProps {
   cohortId: string | null;
   deckId: string;
-  onDeckIdChange: (deckId: string) => void;
+  totalSlides: number;
+  resumeSlide?: number;
 }
 
-export function ProgressTracker({ cohortId, deckId, onDeckIdChange }: ProgressTrackerProps) {
+export function ProgressTracker({ cohortId, deckId, totalSlides, resumeSlide }: ProgressTrackerProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [totalSlides, setTotalSlides] = useState(0);
   const [savedProgress, setSavedProgress] = useState<Progress | null>(null);
   const [isAutoTracking, setIsAutoTracking] = useState(false);
   const [message, setMessage] = useState('');
@@ -73,38 +75,6 @@ export function ProgressTracker({ cohortId, deckId, onDeckIdChange }: ProgressTr
     [cohortId, deckId, currentSlide, timingRepo]
   );
 
-  const startTracking = async () => {
-    if (!cohortId || !deckId) {
-      setMessage('Please select a cohort and enter a deck ID.');
-      return;
-    }
-    if (isTrackingRef.current) {
-      setMessage('Already tracking this deck.');
-      return;
-    }
-
-    isTrackingRef.current = true;
-    setIsAutoTracking(true);
-    lastSlideTimeRef.current = Date.now();
-    await loadSavedProgress();
-    setMessage(
-      `Auto-tracking started — slide changes are now saved automatically`
-    );
-  };
-
-  const stopTracking = () => {
-    isTrackingRef.current = false;
-    setIsAutoTracking(false);
-    lastSlideTimeRef.current = null;
-    setMessage('Auto-tracking stopped.');
-  };
-
-  // Auto-start tracking when deckId changes (e.g., after clicking Resume)
-  useEffect(() => {
-    if (!cohortId || !deckId || isTrackingRef.current) return;
-    startTracking();
-  }, [cohortId, deckId, startTracking]);
-
   const goToSlide = async (slide: number) => {
     if (slide < 0) return;
     if (totalSlides > 0 && slide > totalSlides) return;
@@ -128,6 +98,49 @@ export function ProgressTracker({ cohortId, deckId, onDeckIdChange }: ProgressTr
 
   const prevSlide = () => goToSlide(currentSlide - 1);
   const nextSlide = () => goToSlide(currentSlide + 1);
+
+  const startTracking = async () => {
+    if (!cohortId || !deckId) return;
+    if (isTrackingRef.current) return;
+
+    // Ask for total slides if not set
+    if (!totalSlides || totalSlides < 1) {
+      const input = window.prompt('How many slides are in this deck?', '');
+      if (input === null) return;
+      const slides = parseInt(input, 10);
+      if (!slides || slides < 1) {
+        setMessage('Please enter a valid number of slides.');
+        return;
+      }
+      await deckRepo.getOrCreate(deckId, deckId, slides, cohortId);
+    }
+
+    isTrackingRef.current = true;
+    setIsAutoTracking(true);
+    lastSlideTimeRef.current = Date.now();
+    await loadSavedProgress();
+    setMessage(`Auto-tracking started — slide changes are now saved automatically`);
+  };
+
+  const stopTracking = () => {
+    isTrackingRef.current = false;
+    setIsAutoTracking(false);
+    lastSlideTimeRef.current = null;
+    setMessage('Auto-tracking stopped.');
+  };
+
+  // Auto-start tracking when cohort/deck is selected
+  useEffect(() => {
+    if (!cohortId || !deckId || isTrackingRef.current) return;
+    startTracking();
+  }, [cohortId, deckId, startTracking]);
+
+  // Navigate to resume slide when provided
+  useEffect(() => {
+    if (resumeSlide !== undefined && resumeSlide > 0 && isTrackingRef.current) {
+      goToSlide(resumeSlide);
+    }
+  }, [resumeSlide, isTrackingRef.current, goToSlide]);
 
   useEffect(() => {
     if (!isTrackingRef.current) return;
@@ -172,7 +185,6 @@ export function ProgressTracker({ cohortId, deckId, onDeckIdChange }: ProgressTr
     const handleBeforeUnload = async () => {
       if (isTrackingRef.current && cohortId && deckId && currentSlide > 0) {
         await recordStoppingPoint(currentSlide);
-        // Record final timing event
         if (lastSlideTimeRef.current !== null) {
           const now = Date.now();
           const durationMs = now - lastSlideTimeRef.current;
@@ -203,14 +215,13 @@ export function ProgressTracker({ cohortId, deckId, onDeckIdChange }: ProgressTr
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Deck ID</label>
+            <label className="block text-sm font-medium mb-1">Deck</label>
             <input
               type="text"
               className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
               value={deckId}
-              onChange={(e) => onDeckIdChange(e.target.value)}
-              placeholder="e.g., deck-java-101"
-              disabled={isAutoTracking}
+              readOnly
+              placeholder="Deck ID"
             />
           </div>
           <div className="flex items-center gap-4">
@@ -274,18 +285,6 @@ export function ProgressTracker({ cohortId, deckId, onDeckIdChange }: ProgressTr
             >
               Next →
             </button>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-1">Total Slides (optional)</label>
-            <input
-              type="number"
-              min="0"
-              className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
-              value={totalSlides}
-              onChange={(e) => setTotalSlides(parseInt(e.target.value) || 0)}
-              disabled={isAutoTracking}
-            />
           </div>
         </div>
       </div>

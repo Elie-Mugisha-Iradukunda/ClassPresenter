@@ -167,6 +167,47 @@ export interface ElectronAPI {
     confidence: string;
     sampleSize: number;
   } | null>;
+
+  // Deck operations (Feature #5 - deck metadata)
+  deckGet: (id: string) => Promise<{
+    id: string;
+    cohort_id: string;
+    name: string;
+    total_slides: number;
+    file_path: string | null;
+    file_type: string | null;
+    created_at: string;
+    updated_at: string;
+  } | null>;
+  deckGetOrCreate: (
+    id: string,
+    name: string,
+    totalSlides: number,
+    cohortId: string
+  ) => Promise<{
+    id: string;
+    cohort_id: string;
+    name: string;
+    total_slides: number;
+    file_path: string | null;
+    file_type: string | null;
+    created_at: string;
+    updated_at: string;
+  }>;
+  deckUpdateTotalSlides: (
+    id: string,
+    totalSlides: number
+  ) => Promise<unknown>;
+  deckListByCohort: (cohortId: string) => Promise<Array<{
+    id: string;
+    cohort_id: string;
+    name: string;
+    total_slides: number;
+    file_path: string | null;
+    file_type: string | null;
+    created_at: string;
+    updated_at: string;
+  }>>;
 }
 
 declare global {
