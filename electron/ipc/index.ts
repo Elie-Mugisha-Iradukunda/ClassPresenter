@@ -4,6 +4,7 @@ import { registerProgressIpcHandlers } from './progress.ipc';
 import { registerAssignmentIpcHandlers } from './assignment.ipc';
 import { registerScheduleIpcHandlers } from './schedule.ipc';
 import { registerReminderIpcHandlers } from './reminder.ipc';
+import { registerTimingIpcHandlers } from './timing.ipc';
 
 export function registerAllIpcHandlers(db: Database.Database): void {
   registerCohortIpcHandlers(db);
@@ -11,4 +12,5 @@ export function registerAllIpcHandlers(db: Database.Database): void {
   registerAssignmentIpcHandlers(db);
   registerScheduleIpcHandlers(db);
   registerReminderIpcHandlers(db);
+  registerTimingIpcHandlers(db);
 }

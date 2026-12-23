@@ -6,6 +6,7 @@ import { SavedPositions } from './SavedPositions';
 import { AssignmentManager } from '../assignment/AssignmentManager';
 import { ScheduleManager } from '../schedule/ScheduleManager';
 import { Reminders } from '../reminders/Reminders';
+import { PaceEstimator } from '../pace/PaceEstimator';
 
 export function CohortRegistry() {
   const [selectedCohortId, setSelectedCohortId] = useState<string | null>(null);
@@ -54,6 +55,7 @@ export function CohortRegistry() {
             <AssignmentManager cohortId={selectedCohortId} />
             <ScheduleManager cohortId={selectedCohortId} />
             <Reminders cohortId={selectedCohortId} />
+            <PaceEstimator cohortId={selectedCohortId} />
           </>
         )}
       </div>

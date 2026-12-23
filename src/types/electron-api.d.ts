@@ -132,6 +132,41 @@ export interface ElectronAPI {
     end_time: string;
     created_at: string;
   }>>;
+
+  // Timing operations (Feature #5)
+  recordTimingEvent: (
+    id: string,
+    cohortId: string,
+    deckId: string,
+    slideNumber: number,
+    eventType: string,
+    durationMs: number
+  ) => Promise<unknown>;
+  listTimingEvents: (
+    cohortId: string,
+    deckId: string
+  ) => Promise<Array<{
+    id: string;
+    cohort_id: string;
+    deck_id: string;
+    slide_number: number;
+    event_type: string;
+    duration_ms: number;
+    created_at: string;
+  }>>;
+  getPaceEstimate: (
+    cohortId: string,
+    deckId: string,
+    totalSlides: number,
+    currentSlide: number
+  ) => Promise<{
+    averageMsPerSlide: number;
+    estimatedRemainingSlides: number;
+    estimatedRemainingMs: number;
+    estimatedRemainingMinutes: number;
+    confidence: string;
+    sampleSize: number;
+  } | null>;
 }
 
 declare global {

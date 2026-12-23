@@ -60,4 +60,36 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('reminder:upcoming-assignments', cohortId),
   getScheduleToday: (cohortId: string): Promise<unknown[]> =>
     ipcRenderer.invoke('reminder:schedule-today', cohortId),
+
+  // Timing operations (Feature #5)
+  recordTimingEvent: (
+    id: string,
+    cohortId: string,
+    deckId: string,
+    slideNumber: number,
+    eventType: string,
+    durationMs: number
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('timing:record', {
+      id,
+      cohortId,
+      deckId,
+      slideNumber,
+      eventType,
+      durationMs,
+    }),
+  listTimingEvents: (cohortId: string, deckId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('timing:list', { cohortId, deckId }),
+  getPaceEstimate: (
+    cohortId: string,
+    deckId: string,
+    totalSlides: number,
+    currentSlide: number
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('timing:pace-estimate', {
+      cohortId,
+      deckId,
+      totalSlides,
+      currentSlide,
+    }),
 });
