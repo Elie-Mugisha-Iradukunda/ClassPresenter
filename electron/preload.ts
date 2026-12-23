@@ -34,4 +34,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('assignment:update', { id, ...updates }),
   deleteAssignment: (id: string): Promise<unknown> =>
     ipcRenderer.invoke('assignment:delete', { id }),
+
+  // Schedule operations (Feature #4, Step 4.2)
+  listSchedules: (cohortId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('schedule:list', cohortId),
+  getSchedule: (id: string): Promise<unknown> =>
+    ipcRenderer.invoke('schedule:get', { id }),
+  createSchedule: (schedule: unknown): Promise<unknown> =>
+    ipcRenderer.invoke('schedule:create', schedule),
+  updateSchedule: (id: string, updates: Record<string, unknown>): Promise<unknown> =>
+    ipcRenderer.invoke('schedule:update', { id, ...updates }),
+  deleteSchedule: (id: string): Promise<unknown> =>
+    ipcRenderer.invoke('schedule:delete', { id }),
 });

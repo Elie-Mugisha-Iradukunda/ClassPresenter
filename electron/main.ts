@@ -300,6 +300,102 @@ app.whenReady().then(() => {
     });
   });
 
+  // IPC handlers for schedule management (Feature #4, Step 4.2)
+  // Daily/weekly teaching schedule per cohort
+  ipcMain.handle('schedule:list', async (_event, cohortId: string) => {
+    const db = getDatabase();
+    return db.prepare(
+      'SELECT * FROM schedules WHERE cohort_id = ? ORDER BY day_of_week ASC, start_time ASC'
+    ).all(cohortId);
+  });
+
+  ipcMain.handle('schedule:get', async (_event, { id }) => {
+    const db = getDatabase();
+    return db.prepare('SELECT * FROM schedules WHERE id = ?').get(id);
+  });
+
+  ipcMain.handle('schedule:create', async (_event, schedule) => {
+    const db = getDatabase();
+
+    return atomic(() => {
+      const result = db.prepare(
+        `INSERT INTO schedules (id, cohort_id, day_of_week, start_time, end_time, created_at)
+         VALUES (?, ?, ?, ?, ?, datetime('now'))`
+      ).run(
+        schedule.id,
+        schedule.cohort_id,
+        schedule.day_of_week,
+        schedule.start_time,
+        schedule.end_time
+      );
+
+      // Outbox entry so Feature #9 can sync this change to the cloud
+      db.prepare(
+        `INSERT INTO sync_outbox (id, table_name, record_id, operation, payload)
+         VALUES (?, ?, ?, ?, ?)`
+      ).run(
+        `schedule-${Date.now()}`,
+        'schedules',
+        schedule.id,
+        'insert',
+        JSON.stringify(schedule)
+      );
+
+      return { id: schedule.id, changes: result.changes };
+    });
+  });
+
+  ipcMain.handle('schedule:update', async (_event, { id, ...updates }) => {
+    const db = getDatabase();
+
+    return atomic(() => {
+      const setClause = Object.keys(updates)
+        .map((key) => `${key} = ?`)
+        .join(', ');
+      const values = Object.values(updates);
+
+      const result = db.prepare(
+        `UPDATE schedules SET ${setClause} WHERE id = ?`
+      ).run(...values, id);
+
+      // Outbox entry so Feature #9 can sync this change to the cloud
+      db.prepare(
+        `INSERT INTO sync_outbox (id, table_name, record_id, operation, payload)
+         VALUES (?, ?, ?, ?, ?)`
+      ).run(
+        `schedule-${Date.now()}`,
+        'schedules',
+        id,
+        'update',
+        JSON.stringify({ id, ...updates })
+      );
+
+      return { id, changes: result.changes };
+    });
+  });
+
+  ipcMain.handle('schedule:delete', async (_event, { id }) => {
+    const db = getDatabase();
+
+    return atomic(() => {
+      const result = db.prepare('DELETE FROM schedules WHERE id = ?').run(id);
+
+      // Outbox entry so Feature #9 can sync this change to the cloud
+      db.prepare(
+        `INSERT INTO sync_outbox (id, table_name, record_id, operation, payload)
+         VALUES (?, ?, ?, ?, ?)`
+      ).run(
+        `schedule-${Date.now()}`,
+        'schedules',
+        id,
+        'delete',
+        JSON.stringify({ id })
+      );
+
+      return { id, changes: result.changes };
+    });
+  });
+
   launchStartedAt = Date.now();
   createSplashWindow();
   createMainWindow();

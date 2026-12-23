@@ -75,6 +75,37 @@ export interface ElectronAPI {
     due_date?: string;
   }) => Promise<{ id: string; changes: number }>;
   deleteAssignment: (id: string) => Promise<{ id: string; changes: number }>;
+
+  // Schedule operations (Feature #4, Step 4.2)
+  listSchedules: (cohortId: string) => Promise<Array<{
+    id: string;
+    cohort_id: string;
+    day_of_week: number;
+    start_time: string;
+    end_time: string;
+    created_at: string;
+  }>>;
+  getSchedule: (id: string) => Promise<{
+    id: string;
+    cohort_id: string;
+    day_of_week: number;
+    start_time: string;
+    end_time: string;
+    created_at: string;
+  } | null>;
+  createSchedule: (schedule: {
+    id: string;
+    cohort_id: string;
+    day_of_week: number;
+    start_time: string;
+    end_time: string;
+  }) => Promise<{ id: string; changes: number }>;
+  updateSchedule: (id: string, updates: {
+    day_of_week?: number;
+    start_time?: string;
+    end_time?: string;
+  }) => Promise<{ id: string; changes: number }>;
+  deleteSchedule: (id: string) => Promise<{ id: string; changes: number }>;
 }
 
 declare global {

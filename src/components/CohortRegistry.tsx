@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { ElectronAPI } from '../types/electron-api';
 import { AssignmentManager } from './AssignmentManager';
+import { ScheduleManager } from './ScheduleManager';
 
 interface Cohort {
   id: string;
@@ -558,6 +559,13 @@ export function CohortRegistry() {
         {selectedCohort && (
           <div className="bg-white p-6 rounded-lg shadow mt-8">
             <AssignmentManager cohortId={selectedCohort.id} />
+          </div>
+        )}
+
+        {/* Schedule Manager — Feature #4 */}
+        {selectedCohort && (
+          <div className="bg-white p-6 rounded-lg shadow mt-8">
+            <ScheduleManager cohortId={selectedCohort.id} />
           </div>
         )}
 
