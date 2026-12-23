@@ -14,6 +14,8 @@ export function registerCohortIpcHandlers(db: Database.Database): void {
   });
 
   ipcMain.handle('cohort:create', async (_event, input: { id: string; name: string; type: string }) => {
+    const existing = await repo.get(input.id);
+    if (existing) return existing;
     return repo.create({
       id: input.id,
       name: input.name,
