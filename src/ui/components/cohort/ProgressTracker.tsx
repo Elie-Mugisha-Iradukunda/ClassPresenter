@@ -99,6 +99,12 @@ export function ProgressTracker({ cohortId, deckId, onDeckIdChange }: ProgressTr
     setMessage('Auto-tracking stopped.');
   };
 
+  // Auto-start tracking when deckId changes (e.g., after clicking Resume)
+  useEffect(() => {
+    if (!cohortId || !deckId || isTrackingRef.current) return;
+    startTracking();
+  }, [cohortId, deckId, startTracking]);
+
   const goToSlide = async (slide: number) => {
     if (slide < 0) return;
     if (totalSlides > 0 && slide > totalSlides) return;
