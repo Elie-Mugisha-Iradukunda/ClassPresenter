@@ -1,21 +1,26 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Progress } from '../../../domain/progress/progress.entity';
+import type { TimingEventType, CreateTimingEventInput } from '../../../domain/timing/timing-event.entity';
 import { ProgressRepositoryIpc } from '../../../adapters/ipc/progress.ipc';
+import { TimingEventRepositoryIpc } from '../../../adapters/ipc/timing.ipc';
 
 const progressRepo = new ProgressRepositoryIpc();
+const timingRepo = new TimingEventRepositoryIpc();
 
 interface ProgressTrackerProps {
   cohortId: string | null;
   deckId: string;
+  onDeckIdChange: (deckId: string) => void;
 }
 
-export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
+export function ProgressTracker({ cohortId, deckId, onDeckIdChange }: ProgressTrackerProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [totalSlides, setTotalSlides] = useState(0);
   const [savedProgress, setSavedProgress] = useState<Progress | null>(null);
   const [isAutoTracking, setIsAutoTracking] = useState(false);
   const [message, setMessage] = useState('');
   const isTrackingRef = useRef(false);
+  const lastSlideTimeRef = useRef<number | null>(null);
 
   const loadSavedProgress = useCallback(async () => {
     if (!cohortId || !deckId) return;
@@ -49,6 +54,25 @@ export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
     [cohortId, deckId, progressRepo]
   );
 
+  const recordTimingEvent = useCallback(
+    async (eventType: TimingEventType, durationMs: number) => {
+      if (!cohortId || !deckId) return;
+      try {
+        await timingRepo.create({
+          id: `timing-${Date.now()}`,
+          cohortId,
+          deckId,
+          slideNumber: currentSlide,
+          eventType,
+          durationMs,
+        });
+      } catch (err) {
+        setMessage('Error recording timing event: ' + (err as Error).message);
+      }
+    },
+    [cohortId, deckId, currentSlide, timingRepo]
+  );
+
   const startTracking = async () => {
     if (!cohortId || !deckId) {
       setMessage('Please select a cohort and enter a deck ID.');
@@ -61,6 +85,7 @@ export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
 
     isTrackingRef.current = true;
     setIsAutoTracking(true);
+    lastSlideTimeRef.current = Date.now();
     await loadSavedProgress();
     setMessage(
       `Auto-tracking started — slide changes are now saved automatically`
@@ -70,12 +95,23 @@ export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
   const stopTracking = () => {
     isTrackingRef.current = false;
     setIsAutoTracking(false);
+    lastSlideTimeRef.current = null;
     setMessage('Auto-tracking stopped.');
   };
 
   const goToSlide = async (slide: number) => {
     if (slide < 0) return;
     if (totalSlides > 0 && slide > totalSlides) return;
+
+    // Record timing event for the slide we're leaving
+    if (isTrackingRef.current && lastSlideTimeRef.current !== null) {
+      const now = Date.now();
+      const durationMs = now - lastSlideTimeRef.current;
+      await recordTimingEvent('slide_active', durationMs);
+      lastSlideTimeRef.current = now;
+    } else if (isTrackingRef.current) {
+      lastSlideTimeRef.current = Date.now();
+    }
 
     setCurrentSlide(slide);
 
@@ -130,12 +166,18 @@ export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
     const handleBeforeUnload = async () => {
       if (isTrackingRef.current && cohortId && deckId && currentSlide > 0) {
         await recordStoppingPoint(currentSlide);
+        // Record final timing event
+        if (lastSlideTimeRef.current !== null) {
+          const now = Date.now();
+          const durationMs = now - lastSlideTimeRef.current;
+          await recordTimingEvent('slide_active', durationMs);
+        }
       }
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isTrackingRef.current, cohortId, deckId, currentSlide, recordStoppingPoint]);
+  }, [isTrackingRef.current, cohortId, deckId, currentSlide, recordStoppingPoint, recordTimingEvent]);
 
   return (
     <div className="bg-white p-6 rounded-lg shadow">
@@ -160,9 +202,7 @@ export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
               type="text"
               className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
               value={deckId}
-              onChange={(e) => {
-                // deckId is controlled by parent
-              }}
+              onChange={(e) => onDeckIdChange(e.target.value)}
               placeholder="e.g., deck-java-101"
               disabled={isAutoTracking}
             />
@@ -212,35 +252,6 @@ export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
               </p>
             </div>
           </div>
-
-          {savedProgress && isAutoTracking && (
-            <div
-              className={`p-3 rounded-lg text-sm font-medium ${
-                currentSlide === savedProgress.slideNumber
-                  ? 'bg-brand-100 text-brand-900 border border-brand-200'
-                  : currentSlide > savedProgress.slideNumber
-                  ? 'bg-brand-50 text-brand-900 border border-brand-300'
-                  : 'bg-brand-100 text-brand-900 border border-brand-200'
-              }`}
-            >
-              {currentSlide === savedProgress.slideNumber ? (
-                <>
-                  <span className="text-xs text-brand-600 uppercase block mb-1">At Saved Position</span>
-                  Slide {currentSlide} — you're right where you left off.
-                </>
-              ) : currentSlide > savedProgress.slideNumber ? (
-                <>
-                  <span className="text-xs text-brand-600 uppercase block mb-1">Ahead of Saved Position</span>
-                  Slide {currentSlide} — {currentSlide - savedProgress.slideNumber} slide(s) past where you stopped.
-                </>
-              ) : (
-                <>
-                  <span className="text-xs text-brand-600 uppercase block mb-1">Behind Saved Position</span>
-                  Slide {currentSlide} — {savedProgress.slideNumber - currentSlide} slide(s) before where you stopped.
-                </>
-              )}
-            </div>
-          )}
 
           <div className="flex gap-2">
             <button

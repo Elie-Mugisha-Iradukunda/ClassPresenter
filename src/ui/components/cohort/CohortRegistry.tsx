@@ -34,18 +34,7 @@ export function CohortRegistry() {
 
         {selectedCohortId && (
           <>
-            <div className="mb-6">
-              <label className="block text-sm font-medium mb-2">Deck ID</label>
-              <input
-                type="text"
-                className="w-full md:w-80 border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
-                value={deckId}
-                onChange={(e) => setDeckId(e.target.value)}
-                placeholder="e.g., deck-java-101"
-              />
-            </div>
-
-            <ProgressTracker cohortId={selectedCohortId} deckId={deckId} />
+            <ProgressTracker cohortId={selectedCohortId} deckId={deckId} onDeckIdChange={setDeckId} />
             <SavedPositions
               cohortId={selectedCohortId}
               onResume={(deck, slide) => {
@@ -55,7 +44,7 @@ export function CohortRegistry() {
             <AssignmentManager cohortId={selectedCohortId} />
             <ScheduleManager cohortId={selectedCohortId} />
             <Reminders cohortId={selectedCohortId} />
-            <PaceEstimator cohortId={selectedCohortId} />
+            <PaceEstimator cohortId={selectedCohortId} deckId={deckId} />
           </>
         )}
       </div>
