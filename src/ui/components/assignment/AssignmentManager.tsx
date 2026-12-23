@@ -1,24 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { ElectronAPI } from '../types/electron-api';
+import type { Assignment } from '../../../domain/assignments/assignment.entity';
+import { AssignmentRepositoryIpc } from '../../../adapters/ipc/assignment.ipc';
 
-interface Assignment {
-  id: string;
-  cohort_id: string;
-  title: string;
-  description: string | null;
-  release_date: string | null;
-  due_date: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-interface AssignmentFormData {
-  id: string;
-  title: string;
-  description: string;
-  release_date: string;
-  due_date: string;
-}
+const assignmentRepo = new AssignmentRepositoryIpc();
 
 interface AssignmentManagerProps {
   cohortId: string;
@@ -27,7 +11,7 @@ interface AssignmentManagerProps {
 export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [formData, setFormData] = useState<AssignmentFormData>({
+  const [formData, setFormData] = useState({
     id: '',
     title: '',
     description: '',
@@ -36,20 +20,18 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
   });
   const [message, setMessage] = useState('');
 
-  const electronAPI = window.electronAPI as unknown as ElectronAPI;
-
   useEffect(() => {
     loadAssignments();
-  }, [cohortId, electronAPI]);
+  }, [cohortId, assignmentRepo]);
 
   const loadAssignments = useCallback(async () => {
     try {
-      const data = await electronAPI.listAssignments(cohortId);
-      setAssignments(data as Assignment[]);
+      const data = await assignmentRepo.listByCohort(cohortId);
+      setAssignments(data);
     } catch (err) {
       setMessage('Error loading assignments: ' + (err as Error).message);
     }
-  }, [cohortId, electronAPI]);
+  }, [cohortId, assignmentRepo]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,22 +42,22 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
 
     try {
       if (editingId) {
-        await electronAPI.updateAssignment(editingId, {
+        await assignmentRepo.update(editingId, {
           title: formData.title,
           description: formData.description || undefined,
-          release_date: formData.release_date || undefined,
-          due_date: formData.due_date || undefined,
+          releaseDate: formData.release_date || undefined,
+          dueDate: formData.due_date || undefined,
         });
         setMessage('Assignment updated.');
       } else {
         const newId = `assign-${Date.now()}`;
-        await electronAPI.createAssignment({
+        await assignmentRepo.create({
           id: newId,
-          cohort_id: cohortId,
+          cohortId,
           title: formData.title,
           description: formData.description || undefined,
-          release_date: formData.release_date || undefined,
-          due_date: formData.due_date || undefined,
+          releaseDate: formData.release_date || undefined,
+          dueDate: formData.due_date || undefined,
         });
         setMessage('Assignment created.');
       }
@@ -100,8 +82,8 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
       id: assignment.id,
       title: assignment.title,
       description: assignment.description || '',
-      release_date: assignment.release_date || '',
-      due_date: assignment.due_date || '',
+      release_date: assignment.releaseDate || '',
+      due_date: assignment.dueDate || '',
     });
   };
 
@@ -119,7 +101,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
   const handleDelete = async (id: string) => {
     if (!window.confirm('Are you sure you want to delete this assignment?')) return;
     try {
-      await electronAPI.deleteAssignment(id);
+      await assignmentRepo.delete(id);
       setMessage('Assignment deleted.');
       await loadAssignments();
     } catch (err) {
@@ -160,7 +142,6 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
         )}
       </div>
 
-      {/* Assignment form */}
       {editingId && (
         <div className="mb-6 p-4 bg-brand-50 border border-brand-200 rounded-lg">
           <h3 className="text-sm font-semibold text-brand-900 mb-3">
@@ -176,7 +157,9 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
                   type="text"
                   className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
                   value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, title: e.target.value })
+                  }
                   placeholder="e.g., Chapter 5 Reading"
                 />
               </div>
@@ -227,7 +210,6 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
         </div>
       )}
 
-      {/* Assignment list */}
       {assignments.length === 0 && !editingId ? (
         <p className="text-brand-600 text-center py-8">
           No assignments for this cohort yet. Click "+ Add Assignment" to create one.
@@ -248,17 +230,17 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
               <tr key={a.id} className="hover:bg-brand-50">
                 <td className="border border-brand-200 px-4 py-2">
                   <div className="font-medium text-brand-900">{a.title}</div>
-                  {isOverdue(a.due_date) && (
+                  {a.dueDate && new Date(a.dueDate) < new Date() && (
                     <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded ml-2">
                       Overdue
                     </span>
                   )}
                 </td>
                 <td className="border border-brand-200 px-4 py-2 text-sm">
-                  {a.due_date || <span className="text-brand-400">—</span>}
+                  {a.dueDate || <span className="text-brand-400">—</span>}
                 </td>
                 <td className="border border-brand-200 px-4 py-2 text-sm">
-                  {a.release_date || <span className="text-brand-400">—</span>}
+                  {a.releaseDate || <span className="text-brand-400">—</span>}
                 </td>
                 <td className="border border-brand-200 px-4 py-2 text-sm text-brand-600">
                   {a.description || <span className="text-brand-400">—</span>}

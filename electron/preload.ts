@@ -14,6 +14,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('cohort:create', { id, name, type }),
   getCohort: (cohortId: string): Promise<unknown> =>
     ipcRenderer.invoke('cohort:get', cohortId),
+  updateCohort: (
+    id: string,
+    name?: string,
+    type?: string
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('cohort:update', { id, name, type }),
+  deleteCohort: (id: string): Promise<unknown> =>
+    ipcRenderer.invoke('cohort:delete', id),
 
   // Progress tracking operations (Feature #3, Step 3.2)
   recordProgress: (cohortId: string, deckId: string, slideNumber: number): Promise<unknown> =>

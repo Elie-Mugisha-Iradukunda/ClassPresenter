@@ -21,6 +21,12 @@ export interface ElectronAPI {
     created_at: string;
     updated_at: string;
   } | null>;
+  updateCohort: (
+    id: string,
+    name?: string,
+    type?: string
+  ) => Promise<{ id: string; changes: number }>;
+  deleteCohort: (id: string) => Promise<{ id: string; changes: number }>;
 
   // Progress tracking (Feature #3, Step 3.2)
   recordProgress: (cohortId: string, deckId: string, slideNumber: number) => Promise<unknown>;

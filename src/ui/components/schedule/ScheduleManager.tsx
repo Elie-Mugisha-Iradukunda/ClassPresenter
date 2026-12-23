@@ -1,25 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { ElectronAPI } from '../types/electron-api';
+import type { Schedule } from '../../../domain/schedules/schedule.entity';
+import { ScheduleRepositoryIpc } from '../../../adapters/ipc/schedule.ipc';
+import { DayOfWeek } from '../../../domain/schedules/schedule.entity';
 
-interface Schedule {
-  id: string;
-  cohort_id: string;
-  day_of_week: number;
-  start_time: string;
-  end_time: string;
-  created_at: string;
-}
-
-interface ScheduleFormData {
-  id: string;
-  day_of_week: number;
-  start_time: string;
-  end_time: string;
-}
-
-interface ScheduleManagerProps {
-  cohortId: string;
-}
+const scheduleRepo = new ScheduleRepositoryIpc();
 
 const DAYS_OF_WEEK = [
   { value: 0, label: 'Sunday' },
@@ -31,10 +15,14 @@ const DAYS_OF_WEEK = [
   { value: 6, label: 'Saturday' },
 ];
 
+interface ScheduleManagerProps {
+  cohortId: string;
+}
+
 export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [formData, setFormData] = useState<ScheduleFormData>({
+  const [formData, setFormData] = useState({
     id: '',
     day_of_week: 1,
     start_time: '08:00',
@@ -42,20 +30,18 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
   });
   const [message, setMessage] = useState('');
 
-  const electronAPI = window.electronAPI as unknown as ElectronAPI;
-
   useEffect(() => {
     loadSchedules();
-  }, [cohortId, electronAPI]);
+  }, [cohortId, scheduleRepo]);
 
   const loadSchedules = useCallback(async () => {
     try {
-      const data = await electronAPI.listSchedules(cohortId);
-      setSchedules(data as Schedule[]);
+      const data = await scheduleRepo.listByCohort(cohortId);
+      setSchedules(data);
     } catch (err) {
       setMessage('Error loading schedules: ' + (err as Error).message);
     }
-  }, [cohortId, electronAPI]);
+  }, [cohortId, scheduleRepo]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,20 +52,20 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
 
     try {
       if (editingId) {
-        await electronAPI.updateSchedule(editingId, {
-          day_of_week: formData.day_of_week,
-          start_time: formData.start_time,
-          end_time: formData.end_time,
+        await scheduleRepo.update(editingId, {
+          dayOfWeek: formData.day_of_week as DayOfWeek,
+          startTime: formData.start_time,
+          endTime: formData.end_time,
         });
         setMessage('Schedule updated.');
       } else {
         const newId = `sched-${Date.now()}`;
-        await electronAPI.createSchedule({
+        await scheduleRepo.create({
           id: newId,
-          cohort_id: cohortId,
-          day_of_week: formData.day_of_week,
-          start_time: formData.start_time,
-          end_time: formData.end_time,
+          cohortId,
+          dayOfWeek: formData.day_of_week as DayOfWeek,
+          startTime: formData.start_time,
+          endTime: formData.end_time,
         });
         setMessage('Schedule created.');
       }
@@ -101,9 +87,9 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
     setEditingId(schedule.id);
     setFormData({
       id: schedule.id,
-      day_of_week: schedule.day_of_week,
-      start_time: schedule.start_time,
-      end_time: schedule.end_time,
+      day_of_week: schedule.dayOfWeek,
+      start_time: schedule.startTime,
+      end_time: schedule.endTime,
     });
   };
 
@@ -120,7 +106,7 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
   const handleDelete = async (id: string) => {
     if (!window.confirm('Are you sure you want to delete this schedule entry?')) return;
     try {
-      await electronAPI.deleteSchedule(id);
+      await scheduleRepo.delete(id);
       setMessage('Schedule deleted.');
       await loadSchedules();
     } catch (err) {
@@ -128,7 +114,7 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
     }
   };
 
-  const getDayLabel = (dayOfWeek: number): string => {
+  const getDayLabel = (dayOfWeek: DayOfWeek): string => {
     const day = DAYS_OF_WEEK.find((d) => d.value === dayOfWeek);
     return day ? day.label : 'Unknown';
   };
@@ -160,7 +146,6 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
         )}
       </div>
 
-      {/* Schedule form */}
       {editingId && (
         <div className="mb-6 p-4 bg-brand-50 border border-brand-200 rounded-lg">
           <h3 className="text-sm font-semibold text-brand-900 mb-3">
@@ -176,7 +161,10 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
                   className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
                   value={formData.day_of_week}
                   onChange={(e) =>
-                    setFormData({ ...formData, day_of_week: parseInt(e.target.value) })
+                    setFormData({
+                      ...formData,
+                      day_of_week: parseInt(e.target.value),
+                    })
                   }
                 >
                   {DAYS_OF_WEEK.map((d) => (
@@ -232,7 +220,6 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
         </div>
       )}
 
-      {/* Schedule list */}
       {schedules.length === 0 && !editingId ? (
         <p className="text-brand-600 text-center py-8">
           No schedule entries for this cohort yet. Click "+ Add Schedule Entry" to create one.
@@ -251,23 +238,27 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
           <tbody>
             {schedules
               .slice()
-              .sort((a, b) => a.day_of_week - b.day_of_week || a.start_time.localeCompare(b.start_time))
+              .sort(
+                (a, b) =>
+                  a.dayOfWeek - b.dayOfWeek ||
+                  a.startTime.localeCompare(b.startTime)
+              )
               .map((s) => {
-                const start = new Date(`2000-01-01T${s.start_time}`);
-                const end = new Date(`2000-01-01T${s.end_time}`);
+                const start = new Date(`2000-01-01T${s.startTime}`);
+                const end = new Date(`2000-01-01T${s.endTime}`);
                 const durationMs = end.getTime() - start.getTime();
                 const durationHours = (durationMs / (1000 * 60 * 60)).toFixed(1);
 
                 return (
                   <tr key={s.id} className="hover:bg-brand-50">
                     <td className="border border-brand-200 px-4 py-2 text-sm font-medium">
-                      {getDayLabel(s.day_of_week)}
+                      {getDayLabel(s.dayOfWeek)}
                     </td>
                     <td className="border border-brand-200 px-4 py-2 text-sm">
-                      {s.start_time}
+                      {s.startTime}
                     </td>
                     <td className="border border-brand-200 px-4 py-2 text-sm">
-                      {s.end_time}
+                      {s.endTime}
                     </td>
                     <td className="border border-brand-200 px-4 py-2 text-sm text-brand-600">
                       {durationHours} hours

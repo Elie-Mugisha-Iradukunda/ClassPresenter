@@ -1,94 +1,39 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { ElectronAPI } from '../types/electron-api';
+import type { Reminder } from '../../../domain/reminders/reminder.entity';
+import { ReminderRepositoryIpc } from '../../../adapters/ipc/reminder.ipc';
 
-interface ReminderItem {
-  id: string;
-  title: string;
-  due_date: string | null;
-  type: 'assignment' | 'schedule';
-  day_of_week?: number;
-  start_time?: string;
-  end_time?: string;
-}
+const reminderRepo = new ReminderRepositoryIpc();
 
 interface RemindersProps {
   cohortId: string;
 }
 
-const DAYS_OF_WEEK = [
-  { value: 0, label: 'Sunday' },
-  { value: 1, label: 'Monday' },
-  { value: 2, label: 'Tuesday' },
-  { value: 3, label: 'Wednesday' },
-  { value: 4, label: 'Thursday' },
-  { value: 5, label: 'Friday' },
-  { value: 6, label: 'Saturday' },
-];
-
 export function Reminders({ cohortId }: RemindersProps) {
-  const [upcomingAssignments, setUpcomingAssignments] = useState<ReminderItem[]>([]);
-  const [scheduleToday, setScheduleToday] = useState<ReminderItem[]>([]);
+  const [upcomingAssignments, setUpcomingAssignments] = useState<Reminder[]>([]);
+  const [scheduleToday, setScheduleToday] = useState<Reminder[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
-
-  const electronAPI = window.electronAPI as unknown as ElectronAPI;
 
   const loadReminders = useCallback(async () => {
     if (!cohortId) return;
     setLoading(true);
     try {
       const [assignments, schedules] = await Promise.all([
-        electronAPI.getUpcomingAssignments(cohortId),
-        electronAPI.getScheduleToday(cohortId),
+        reminderRepo.getUpcomingAssignments(cohortId, 7),
+        reminderRepo.getScheduleToday(cohortId),
       ]);
-
-      setUpcomingAssignments(
-        (assignments as Array<{
-          id: string;
-          title: string;
-          due_date: string | null;
-        }>).map((a) => ({
-          id: a.id,
-          title: a.title,
-          due_date: a.due_date,
-          type: 'assignment',
-        }))
-      );
-
-      setScheduleToday(
-        (schedules as Array<{
-          id: string;
-          day_of_week: number;
-          start_time: string;
-          end_time: string;
-        }>).map((s) => {
-          const day = DAYS_OF_WEEK.find((d) => d.value === s.day_of_week);
-          return {
-            id: s.id,
-            title: `${getDayLabel(s.day_of_week)} Class`,
-            due_date: null,
-            type: 'schedule',
-            day_of_week: s.day_of_week,
-            start_time: s.start_time,
-            end_time: s.end_time,
-          };
-        })
-      );
+      setUpcomingAssignments(assignments);
+      setScheduleToday(schedules);
     } catch (err) {
       setMessage('Error loading reminders: ' + (err as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [cohortId, electronAPI]);
+  }, [cohortId, reminderRepo]);
 
   useEffect(() => {
     loadReminders();
   }, [cohortId, loadReminders]);
-
-  const getDayLabel = (dayOfWeek: number): string => {
-    const day = DAYS_OF_WEEK.find((d) => d.value === dayOfWeek);
-    return day ? day.label : 'Unknown';
-  };
 
   const isOverdue = (dueDate: string | null): boolean => {
     if (!dueDate) return false;
@@ -133,7 +78,6 @@ export function Reminders({ cohortId }: RemindersProps) {
         </div>
       ) : (
         <div className="space-y-6">
-          {/* Upcoming Assignments */}
           {upcomingAssignments.length > 0 && (
             <div>
               <h3 className="text-sm font-semibold text-brand-900 mb-3 flex items-center gap-2">
@@ -150,8 +94,8 @@ export function Reminders({ cohortId }: RemindersProps) {
                 </thead>
                 <tbody>
                   {upcomingAssignments.map((a) => {
-                    const overdue = isOverdue(a.due_date);
-                    const days = daysUntil(a.due_date);
+                    const overdue = isOverdue(a.dueDate);
+                    const days = daysUntil(a.dueDate);
                     return (
                       <tr key={a.id} className={`hover:bg-brand-50 border-b border-brand-100 ${
                         overdue ? 'bg-red-50' : ''
@@ -160,9 +104,9 @@ export function Reminders({ cohortId }: RemindersProps) {
                           {a.title}
                         </td>
                         <td className="border border-brand-200 px-4 py-2 text-sm">
-                          {a.due_date ? (
+                          {a.dueDate ? (
                             <span className={`font-mono ${overdue ? 'text-red-600 font-bold' : 'text-brand-900'}`}>
-                              {a.due_date}
+                              {a.dueDate}
                             </span>
                           ) : (
                             <span className="text-brand-400">—</span>
@@ -189,7 +133,6 @@ export function Reminders({ cohortId }: RemindersProps) {
             </div>
           )}
 
-          {/* Today's Schedule */}
           {scheduleToday.length > 0 && (
             <div>
               <h3 className="text-sm font-semibold text-brand-900 mb-3 flex items-center gap-2">
@@ -206,17 +149,17 @@ export function Reminders({ cohortId }: RemindersProps) {
                 </thead>
                 <tbody>
                   {scheduleToday.map((s) => {
-                    const start = new Date(`2000-01-01T${s.start_time}`);
-                    const end = new Date(`2000-01-01T${s.end_time}`);
+                    const start = new Date(`2000-01-01T${s.startTime}`);
+                    const end = new Date(`2000-01-01T${s.endTime}`);
                     const durationMs = end.getTime() - start.getTime();
                     const durationHours = (durationMs / (1000 * 60 * 60)).toFixed(1);
                     return (
                       <tr key={s.id} className="hover:bg-brand-50 border-b border-brand-100">
                         <td className="border border-brand-200 px-4 py-2 text-sm font-medium">
-                          {getDayLabel(s.day_of_week || 0)}
+                          {s.dayOfWeek !== undefined ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][s.dayOfWeek] : 'Unknown'}
                         </td>
                         <td className="border border-brand-200 px-4 py-2 text-sm font-mono text-brand-900">
-                          {s.start_time} – {s.end_time}
+                          {s.startTime} – {s.endTime}
                         </td>
                         <td className="border border-brand-200 px-4 py-2 text-sm text-brand-600">
                           {durationHours} hours

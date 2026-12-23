@@ -1,4 +1,4 @@
-import { CohortRegistry } from './CohortRegistry';
+import { CohortRegistry } from '../ui/components/cohort/CohortRegistry';
 
 export function MainContent() {
   return (
