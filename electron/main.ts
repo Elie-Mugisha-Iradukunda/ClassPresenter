@@ -1,8 +1,8 @@
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, ipcMain } from 'electron';
 import path from 'node:path';
 import { installAppMenu } from './menu';
 import { installSecurityGuards } from './security';
-import { initDatabase, closeDatabase } from './db';
+import { initDatabase, closeDatabase, getDatabase } from './db';
 import { createSchema } from './schema';
 
 let mainWindow: BrowserWindow | null = null;
@@ -126,6 +126,26 @@ app.whenReady().then(() => {
   const dbPath = path.join(app.getPath('userData'), 'class-presenter.sqlite');
   initDatabase(dbPath);
   createSchema();
+
+  // IPC handlers for cohort operations (Feature #3)
+  // Renderer process calls these via electronAPI.invoke(channel, ...args)
+  ipcMain.handle('cohort:list', async () => {
+    const db = getDatabase();
+    return db.prepare('SELECT * FROM cohorts ORDER BY name').all();
+  });
+
+  ipcMain.handle('cohort:create', async (_event, { id, name, type }) => {
+    const db = getDatabase();
+    const result = db.prepare(
+      'INSERT INTO cohorts (id, name, type) VALUES (?, ?, ?)'
+    ).run(id, name, type);
+    return { id, name, type, changes: result.changes };
+  });
+
+  ipcMain.handle('cohort:get', async (_event, cohortId: string) => {
+    const db = getDatabase();
+    return db.prepare('SELECT * FROM cohorts WHERE id = ?').get(cohortId);
+  });
 
   launchStartedAt = Date.now();
   createSplashWindow();
