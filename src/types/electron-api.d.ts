@@ -38,6 +38,43 @@ export interface ElectronAPI {
     slide_number: number;
     updated_at: string;
   }>>;
+
+  // Assignment operations (Feature #4, Step 4.1)
+  listAssignments: (cohortId: string) => Promise<Array<{
+    id: string;
+    cohort_id: string;
+    title: string;
+    description: string | null;
+    release_date: string | null;
+    due_date: string | null;
+    created_at: string;
+    updated_at: string;
+  }>>;
+  getAssignment: (id: string) => Promise<{
+    id: string;
+    cohort_id: string;
+    title: string;
+    description: string | null;
+    release_date: string | null;
+    due_date: string | null;
+    created_at: string;
+    updated_at: string;
+  } | null>;
+  createAssignment: (assignment: {
+    id: string;
+    cohort_id: string;
+    title: string;
+    description?: string;
+    release_date?: string;
+    due_date?: string;
+  }) => Promise<{ id: string; changes: number }>;
+  updateAssignment: (id: string, updates: {
+    title?: string;
+    description?: string;
+    release_date?: string;
+    due_date?: string;
+  }) => Promise<{ id: string; changes: number }>;
+  deleteAssignment: (id: string) => Promise<{ id: string; changes: number }>;
 }
 
 declare global {

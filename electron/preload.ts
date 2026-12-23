@@ -22,4 +22,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('progress:get', { cohortId, deckId }),
   listProgressForCohort: (cohortId: string): Promise<unknown[]> =>
     ipcRenderer.invoke('progress:list-by-cohort', cohortId),
+
+  // Assignment operations (Feature #4, Step 4.1)
+  listAssignments: (cohortId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('assignment:list', cohortId),
+  getAssignment: (id: string): Promise<unknown> =>
+    ipcRenderer.invoke('assignment:get', { id }),
+  createAssignment: (assignment: unknown): Promise<unknown> =>
+    ipcRenderer.invoke('assignment:create', assignment),
+  updateAssignment: (id: string, updates: Record<string, unknown>): Promise<unknown> =>
+    ipcRenderer.invoke('assignment:update', { id, ...updates }),
+  deleteAssignment: (id: string): Promise<unknown> =>
+    ipcRenderer.invoke('assignment:delete', { id }),
 });

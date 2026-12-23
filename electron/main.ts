@@ -203,6 +203,103 @@ app.whenReady().then(() => {
     ).all(cohortId);
   });
 
+  // IPC handlers for assignment management (Feature #4, Step 4.1)
+  // Per-cohort assignments with release/due dates (P2: mixed-up assignments)
+  ipcMain.handle('assignment:list', async (_event, cohortId: string) => {
+    const db = getDatabase();
+    return db.prepare(
+      'SELECT * FROM assignments WHERE cohort_id = ? ORDER BY due_date ASC, created_at DESC'
+    ).all(cohortId);
+  });
+
+  ipcMain.handle('assignment:get', async (_event, { id }) => {
+    const db = getDatabase();
+    return db.prepare('SELECT * FROM assignments WHERE id = ?').get(id);
+  });
+
+  ipcMain.handle('assignment:create', async (_event, assignment) => {
+    const db = getDatabase();
+
+    return atomic(() => {
+      const result = db.prepare(
+        `INSERT INTO assignments (id, cohort_id, title, description, release_date, due_date, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`
+      ).run(
+        assignment.id,
+        assignment.cohort_id,
+        assignment.title,
+        assignment.description || null,
+        assignment.release_date || null,
+        assignment.due_date || null
+      );
+
+      // Outbox entry so Feature #9 can sync this change to the cloud
+      db.prepare(
+        `INSERT INTO sync_outbox (id, table_name, record_id, operation, payload)
+         VALUES (?, ?, ?, ?, ?)`
+      ).run(
+        `assignment-${Date.now()}`,
+        'assignments',
+        assignment.id,
+        'insert',
+        JSON.stringify(assignment)
+      );
+
+      return { id: assignment.id, changes: result.changes };
+    });
+  });
+
+  ipcMain.handle('assignment:update', async (_event, { id, ...updates }) => {
+    const db = getDatabase();
+
+    return atomic(() => {
+      const setClause = Object.keys(updates)
+        .map((key) => `${key} = ?`)
+        .join(', ');
+      const values = Object.values(updates);
+
+      const result = db.prepare(
+        `UPDATE assignments SET ${setClause}, updated_at = datetime('now') WHERE id = ?`
+      ).run(...values, id);
+
+      // Outbox entry so Feature #9 can sync this change to the cloud
+      db.prepare(
+        `INSERT INTO sync_outbox (id, table_name, record_id, operation, payload)
+         VALUES (?, ?, ?, ?, ?)`
+      ).run(
+        `assignment-${Date.now()}`,
+        'assignments',
+        id,
+        'update',
+        JSON.stringify({ id, ...updates })
+      );
+
+      return { id, changes: result.changes };
+    });
+  });
+
+  ipcMain.handle('assignment:delete', async (_event, { id }) => {
+    const db = getDatabase();
+
+    return atomic(() => {
+      const result = db.prepare('DELETE FROM assignments WHERE id = ?').run(id);
+
+      // Outbox entry so Feature #9 can sync this change to the cloud
+      db.prepare(
+        `INSERT INTO sync_outbox (id, table_name, record_id, operation, payload)
+         VALUES (?, ?, ?, ?, ?)`
+      ).run(
+        `assignment-${Date.now()}`,
+        'assignments',
+        id,
+        'delete',
+        JSON.stringify({ id })
+      );
+
+      return { id, changes: result.changes };
+    });
+  });
+
   launchStartedAt = Date.now();
   createSplashWindow();
   createMainWindow();
