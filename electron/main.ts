@@ -1,10 +1,10 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow } from 'electron';
 import path from 'node:path';
 import { installAppMenu } from './menu';
 import { installSecurityGuards } from './security';
-import { initDatabase, closeDatabase, getDatabase } from './db';
+import { initDatabase, closeDatabase } from './db';
 import { createSchema } from './schema';
-import { atomic } from './atomic';
+import { registerAllIpcHandlers } from './ipc';
 
 let mainWindow: BrowserWindow | null = null;
 let splashWindow: BrowserWindow | null = null;
@@ -125,83 +125,11 @@ app.whenReady().then(() => {
 
   // Initialize the local SQLite database and create the schema
   const dbPath = path.join(app.getPath('userData'), 'class-presenter.sqlite');
-  initDatabase(dbPath);
+  const db = initDatabase(dbPath);
   createSchema();
 
-  // IPC handlers for cohort operations (Feature #3)
-  // Renderer process calls these via electronAPI.invoke(channel, ...args)
-  ipcMain.handle('cohort:list', async () => {
-    const db = getDatabase();
-    return db.prepare('SELECT * FROM cohorts ORDER BY name').all();
-  });
-
-  ipcMain.handle('cohort:create', async (_event, { id, name, type }) => {
-    const db = getDatabase();
-    const result = db.prepare(
-      'INSERT INTO cohorts (id, name, type) VALUES (?, ?, ?)'
-    ).run(id, name, type);
-    return { id, name, type, changes: result.changes };
-  });
-
-  ipcMain.handle('cohort:get', async (_event, cohortId: string) => {
-    const db = getDatabase();
-    return db.prepare('SELECT * FROM cohorts WHERE id = ?').get(cohortId);
-  });
-
-  // IPC handlers for progress tracking (Feature #3, Step 3.2)
-  // Records where a cohort stopped in a deck (P1: lost stopping point)
-  ipcMain.handle('progress:record', async (_event, { cohortId, deckId, slideNumber }) => {
-    const db = getDatabase();
-
-    return atomic(() => {
-      // Check if this is an insert or update for the outbox entry
-      const existing = db.prepare(
-        'SELECT 1 FROM progress WHERE cohort_id = ? AND deck_id = ?'
-      ).get(cohortId, deckId);
-      const operation = existing ? 'update' : 'insert';
-
-      // Upsert the stopping point
-      db.prepare(
-        `INSERT INTO progress (id, cohort_id, deck_id, slide_number, updated_at)
-         VALUES (?, ?, ?, ?, datetime('now'))
-         ON CONFLICT(cohort_id, deck_id) DO UPDATE SET
-           slide_number = excluded.slide_number,
-           updated_at = datetime('now')`
-      ).run(
-        `${cohortId}-${deckId}`,
-        cohortId,
-        deckId,
-        slideNumber
-      );
-
-      // Outbox entry so Feature #9 can sync this change to the cloud
-      db.prepare(
-        `INSERT INTO sync_outbox (id, table_name, record_id, operation, payload)
-         VALUES (?, ?, ?, ?, ?)`
-      ).run(
-        `progress-${Date.now()}`,
-        'progress',
-        `${cohortId}-${deckId}`,
-        operation,
-        JSON.stringify({ cohortId, deckId, slideNumber })
-      );
-    });
-  });
-
-  ipcMain.handle('progress:get', async (_event, { cohortId, deckId }) => {
-    const db = getDatabase();
-    return db.prepare(
-      'SELECT * FROM progress WHERE cohort_id = ? AND deck_id = ?'
-    ).get(cohortId, deckId);
-  });
-
-  // List all saved stopping points for a cohort (one-click resume source)
-  ipcMain.handle('progress:list-by-cohort', async (_event, cohortId: string) => {
-    const db = getDatabase();
-    return db.prepare(
-      'SELECT * FROM progress WHERE cohort_id = ? ORDER BY updated_at DESC'
-    ).all(cohortId);
-  });
+  // Register all IPC handlers (delegates to domain repositories via SQLite adapters)
+  registerAllIpcHandlers(db);
 
   launchStartedAt = Date.now();
   createSplashWindow();

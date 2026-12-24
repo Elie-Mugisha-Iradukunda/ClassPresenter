@@ -21,6 +21,12 @@ export interface ElectronAPI {
     created_at: string;
     updated_at: string;
   } | null>;
+  updateCohort: (
+    id: string,
+    name?: string,
+    type?: string
+  ) => Promise<{ id: string; changes: number }>;
+  deleteCohort: (id: string) => Promise<{ id: string; changes: number }>;
 
   // Progress tracking (Feature #3, Step 3.2)
   recordProgress: (cohortId: string, deckId: string, slideNumber: number) => Promise<unknown>;
@@ -38,6 +44,184 @@ export interface ElectronAPI {
     slide_number: number;
     updated_at: string;
   }>>;
+
+  // Assignment operations (Feature #4, Step 4.1)
+  listAssignments: (cohortId: string) => Promise<Array<{
+    id: string;
+    cohort_id: string;
+    title: string;
+    description: string | null;
+    release_date: string | null;
+    due_date: string | null;
+    created_at: string;
+    updated_at: string;
+  }>>;
+  getAssignment: (id: string) => Promise<{
+    id: string;
+    cohort_id: string;
+    title: string;
+    description: string | null;
+    release_date: string | null;
+    due_date: string | null;
+    created_at: string;
+    updated_at: string;
+  } | null>;
+  createAssignment: (assignment: {
+    id: string;
+    cohort_id: string;
+    title: string;
+    description?: string;
+    release_date?: string;
+    due_date?: string;
+  }) => Promise<{ id: string; changes: number }>;
+  updateAssignment: (id: string, updates: {
+    title?: string;
+    description?: string;
+    release_date?: string;
+    due_date?: string;
+  }) => Promise<{ id: string; changes: number }>;
+  deleteAssignment: (id: string) => Promise<{ id: string; changes: number }>;
+
+  // Schedule operations (Feature #4, Step 4.2)
+  listSchedules: (cohortId: string) => Promise<Array<{
+    id: string;
+    cohort_id: string;
+    day_of_week: number;
+    start_time: string;
+    end_time: string;
+    created_at: string;
+  }>>;
+  getSchedule: (id: string) => Promise<{
+    id: string;
+    cohort_id: string;
+    day_of_week: number;
+    start_time: string;
+    end_time: string;
+    created_at: string;
+  } | null>;
+  createSchedule: (schedule: {
+    id: string;
+    cohort_id: string;
+    day_of_week: number;
+    start_time: string;
+    end_time: string;
+  }) => Promise<{ id: string; changes: number }>;
+  updateSchedule: (id: string, updates: {
+    day_of_week?: number;
+    start_time?: string;
+    end_time?: string;
+  }) => Promise<{ id: string; changes: number }>;
+  deleteSchedule: (id: string) => Promise<{ id: string; changes: number }>;
+
+  // Reminder operations (Feature #4, Step 4.3)
+  getUpcomingAssignments: (cohortId: string) => Promise<Array<{
+    id: string;
+    cohort_id: string;
+    title: string;
+    description: string | null;
+    release_date: string | null;
+    due_date: string | null;
+    created_at: string;
+    updated_at: string;
+  }>>;
+  getScheduleToday: (cohortId: string) => Promise<Array<{
+    id: string;
+    cohort_id: string;
+    day_of_week: number;
+    start_time: string;
+    end_time: string;
+    created_at: string;
+  }>>;
+
+  // Timing operations (Feature #5)
+  recordTimingEvent: (
+    id: string,
+    cohortId: string,
+    deckId: string,
+    slideNumber: number,
+    eventType: string,
+    durationMs: number
+  ) => Promise<unknown>;
+  listTimingEvents: (
+    cohortId: string,
+    deckId: string
+  ) => Promise<Array<{
+    id: string;
+    cohort_id: string;
+    deck_id: string;
+    slide_number: number;
+    event_type: string;
+    duration_ms: number;
+    created_at: string;
+  }>>;
+  getPaceEstimate: (
+    cohortId: string,
+    deckId: string,
+    totalSlides: number,
+    currentSlide: number
+  ) => Promise<{
+    averageMsPerSlide: number;
+    estimatedRemainingSlides: number;
+    estimatedRemainingMs: number;
+    estimatedRemainingMinutes: number;
+    confidence: string;
+    sampleSize: number;
+  } | null>;
+
+  // Deck operations (Feature #5 - deck metadata)
+  deckGet: (id: string) => Promise<{
+    id: string;
+    cohort_id: string;
+    name: string;
+    total_slides: number;
+    file_path: string | null;
+    file_type: string | null;
+    created_at: string;
+    updated_at: string;
+  } | null>;
+  deckGetOrCreate: (
+    id: string,
+    name: string,
+    totalSlides: number,
+    cohortId: string
+  ) => Promise<{
+    id: string;
+    cohort_id: string;
+    name: string;
+    total_slides: number;
+    file_path: string | null;
+    file_type: string | null;
+    created_at: string;
+    updated_at: string;
+  }>;
+  deckUpdateTotalSlides: (
+    id: string,
+    totalSlides: number
+  ) => Promise<unknown>;
+  deckListByCohort: (cohortId: string) => Promise<Array<{
+    id: string;
+    cohort_id: string;
+    name: string;
+    total_slides: number;
+    file_path: string | null;
+    file_type: string | null;
+    created_at: string;
+    updated_at: string;
+  }>>;
+  deckImportFile: (cohortId: string) => Promise<{
+    success: boolean;
+    cancelled?: boolean;
+    decks?: Array<{
+      id: string;
+      cohort_id: string;
+      name: string;
+      total_slides: number;
+      file_path: string | null;
+      file_type: string | null;
+      created_at: string;
+      updated_at: string;
+    }>;
+  }>;
 }
 
 declare global {

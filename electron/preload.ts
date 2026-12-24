@@ -14,6 +14,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('cohort:create', { id, name, type }),
   getCohort: (cohortId: string): Promise<unknown> =>
     ipcRenderer.invoke('cohort:get', cohortId),
+  updateCohort: (
+    id: string,
+    name?: string,
+    type?: string
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('cohort:update', { id, name, type }),
+  deleteCohort: (id: string): Promise<unknown> =>
+    ipcRenderer.invoke('cohort:delete', id),
 
   // Progress tracking operations (Feature #3, Step 3.2)
   recordProgress: (cohortId: string, deckId: string, slideNumber: number): Promise<unknown> =>
@@ -22,4 +30,86 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('progress:get', { cohortId, deckId }),
   listProgressForCohort: (cohortId: string): Promise<unknown[]> =>
     ipcRenderer.invoke('progress:list-by-cohort', cohortId),
+
+  // Assignment operations (Feature #4, Step 4.1)
+  listAssignments: (cohortId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('assignment:list', cohortId),
+  getAssignment: (id: string): Promise<unknown> =>
+    ipcRenderer.invoke('assignment:get', { id }),
+  createAssignment: (assignment: unknown): Promise<unknown> =>
+    ipcRenderer.invoke('assignment:create', assignment),
+  updateAssignment: (id: string, updates: Record<string, unknown>): Promise<unknown> =>
+    ipcRenderer.invoke('assignment:update', { id, ...updates }),
+  deleteAssignment: (id: string): Promise<unknown> =>
+    ipcRenderer.invoke('assignment:delete', { id }),
+
+  // Schedule operations (Feature #4, Step 4.2)
+  listSchedules: (cohortId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('schedule:list', cohortId),
+  getSchedule: (id: string): Promise<unknown> =>
+    ipcRenderer.invoke('schedule:get', { id }),
+  createSchedule: (schedule: unknown): Promise<unknown> =>
+    ipcRenderer.invoke('schedule:create', schedule),
+  updateSchedule: (id: string, updates: Record<string, unknown>): Promise<unknown> =>
+    ipcRenderer.invoke('schedule:update', { id, ...updates }),
+  deleteSchedule: (id: string): Promise<unknown> =>
+    ipcRenderer.invoke('schedule:delete', { id }),
+
+  // Reminder operations (Feature #4, Step 4.3)
+  getUpcomingAssignments: (cohortId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('reminder:upcoming-assignments', cohortId),
+  getScheduleToday: (cohortId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('reminder:schedule-today', cohortId),
+
+  // Timing operations (Feature #5)
+  recordTimingEvent: (
+    id: string,
+    cohortId: string,
+    deckId: string,
+    slideNumber: number,
+    eventType: string,
+    durationMs: number
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('timing:record', {
+      id,
+      cohortId,
+      deckId,
+      slideNumber,
+      eventType,
+      durationMs,
+    }),
+  listTimingEvents: (cohortId: string, deckId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('timing:list', { cohortId, deckId }),
+  getPaceEstimate: (
+    cohortId: string,
+    deckId: string,
+    totalSlides: number,
+    currentSlide: number
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('timing:pace-estimate', {
+      cohortId,
+      deckId,
+      totalSlides,
+      currentSlide,
+    }),
+
+  // Deck operations (Feature #5 - deck metadata)
+  deckGet: (id: string): Promise<unknown> =>
+    ipcRenderer.invoke('deck:get', id),
+  deckGetOrCreate: (
+    id: string,
+    name: string,
+    totalSlides: number,
+    cohortId: string
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('deck:get-or-create', { id, name, totalSlides, cohortId }),
+  deckUpdateTotalSlides: (
+    id: string,
+    totalSlides: number
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('deck:update-total-slides', { id, totalSlides }),
+  deckListByCohort: (cohortId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('deck:list-by-cohort', cohortId),
+  deckImportFile: (cohortId: string): Promise<unknown> =>
+    ipcRenderer.invoke('deck:import-file', cohortId),
 });

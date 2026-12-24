@@ -2,7 +2,7 @@
   "name": "class-presenter",
   "version": "1.0.0",
   "description": "Offline-first desktop presenter and assignment tracker for lecturers",
-  "main": "dist-electron/main.js",
+  "main": "dist-electron/electron/main.js",
   "scripts": {
     "dev": "npm run build:electron && concurrently -k -n vite,electron -c cyan,magenta \"vite\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .\"",
     "build:electron": "electron-rebuild && tsc -p tsconfig.electron.json",
@@ -38,7 +38,9 @@
     "wait-on": "^9.5.1"
   },
   "dependencies": {
+    "adm-zip": "^0.6.1",
     "better-sqlite3": "^13.2.0",
+    "pdf-lib": "^1.17.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
