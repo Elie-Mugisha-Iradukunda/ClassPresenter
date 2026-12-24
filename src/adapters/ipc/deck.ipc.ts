@@ -62,4 +62,22 @@ export class DeckRepositoryIpc implements DeckRepository {
   async getOrCreate(id: string, name: string, totalSlides: number, cohortId: string): Promise<Deck> {
     return this.create({ id, cohortId, name, totalSlides });
   }
+
+  async importFile(cohortId: string): Promise<{ success: boolean; cancelled?: boolean; decks?: Deck[] }> {
+    const result = await api.deckImportFile(cohortId);
+    if (result.cancelled) return { success: false, cancelled: true };
+    return {
+      success: result.success,
+      decks: result.decks?.map((d: any) => ({
+        id: d.id,
+        cohortId: d.cohort_id,
+        name: d.name,
+        totalSlides: d.total_slides,
+        filePath: d.file_path,
+        fileType: d.file_type,
+        createdAt: d.created_at,
+        updatedAt: d.updated_at,
+      })) || []
+    };
+  }
 }

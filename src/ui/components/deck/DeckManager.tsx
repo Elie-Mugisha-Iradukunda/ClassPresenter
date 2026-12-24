@@ -7,11 +7,13 @@ const deckRepo = new DeckRepositoryIpc();
 interface DeckManagerProps {
   cohortId: string;
   onSelectDeck: (deckId: string, totalSlides: number) => void;
+  onDeckAdded?: (deck: Deck) => void;
 }
 
-export function DeckManager({ cohortId, onSelectDeck }: DeckManagerProps) {
+export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManagerProps) {
   const [decks, setDecks] = useState<Deck[]>([]);
   const [message, setMessage] = useState('');
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     loadDecks();
@@ -26,28 +28,22 @@ export function DeckManager({ cohortId, onSelectDeck }: DeckManagerProps) {
     }
   }, [cohortId, deckRepo]);
 
-  const addDeck = async () => {
-    const name = window.prompt('Deck name:', '');
-    if (!name) return;
-    const totalSlidesInput = window.prompt('Total slides:', '');
-    if (!totalSlidesInput) return;
-    const totalSlides = parseInt(totalSlidesInput, 10);
-    if (!totalSlides || totalSlides < 1) {
-      setMessage('Please enter a valid number of slides.');
-      return;
-    }
+  const importFile = async () => {
+    setImporting(true);
     try {
-      const deckId = `deck-${Date.now()}`;
-      await deckRepo.create({
-        id: deckId,
-        cohortId,
-        name,
-        totalSlides,
-      });
-      setMessage(`Created deck "${name}"`);
-      await loadDecks();
+      const result = await deckRepo.importFile(cohortId);
+      if (result.cancelled) return;
+      if (result.success && result.decks) {
+        setMessage(`Imported ${result.decks.length} deck(s)`);
+        setDecks([...decks, ...result.decks]);
+        result.decks.forEach((d) => onDeckAdded?.(d));
+      } else {
+        setMessage('No decks were imported.');
+      }
     } catch (err) {
-      setMessage('Error creating deck: ' + (err as Error).message);
+      setMessage('Error importing file: ' + (err as Error).message);
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -66,10 +62,11 @@ export function DeckManager({ cohortId, onSelectDeck }: DeckManagerProps) {
           </p>
         </div>
         <button
-          onClick={addDeck}
-          className="bg-brand-900 text-white px-4 py-2 rounded hover:bg-brand-800 transition text-sm"
+          onClick={importFile}
+          disabled={importing}
+          className="bg-brand-900 text-white px-4 py-2 rounded hover:bg-brand-800 transition text-sm disabled:opacity-50"
         >
-          + Add Deck
+          {importing ? 'Importing...' : '+ Import Course Material'}
         </button>
       </div>
 
@@ -77,7 +74,7 @@ export function DeckManager({ cohortId, onSelectDeck }: DeckManagerProps) {
         <div className="text-center py-8 text-brand-600">
           <p>No decks for this cohort yet.</p>
           <p className="text-xs text-brand-400 mt-2">
-            Click "+ Add Deck" to add course materials.
+            Click "+ Import Course Material" to add PDF or PowerPoint files.
           </p>
         </div>
       ) : (
@@ -86,6 +83,7 @@ export function DeckManager({ cohortId, onSelectDeck }: DeckManagerProps) {
             <tr className="bg-brand-50 text-brand-600">
               <th className="border border-brand-200 px-4 py-2 text-left text-sm">Deck Name</th>
               <th className="border border-brand-200 px-4 py-2 text-left text-sm">Total Slides</th>
+              <th className="border border-brand-200 px-4 py-2 text-left text-sm">File Type</th>
               <th className="border border-brand-200 px-4 py-2 text-left text-sm">Action</th>
             </tr>
           </thead>
@@ -97,6 +95,9 @@ export function DeckManager({ cohortId, onSelectDeck }: DeckManagerProps) {
                 </td>
                 <td className="border border-brand-200 px-4 py-2 text-sm text-brand-500 font-mono">
                   {d.totalSlides}
+                </td>
+                <td className="border border-brand-200 px-4 py-2 text-sm text-brand-500">
+                  {d.fileType ? d.fileType.toUpperCase() : 'Unknown'}
                 </td>
                 <td className="border border-brand-200 px-4 py-2 text-left">
                   <button

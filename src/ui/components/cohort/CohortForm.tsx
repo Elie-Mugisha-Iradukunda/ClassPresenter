@@ -14,6 +14,7 @@ export function CohortForm({ onCreate }: CohortFormProps) {
   const [newId, setNewId] = useState('');
   const [newName, setNewName] = useState('');
   const [newType, setNewType] = useState<CohortType>('Day');
+  const [newDeckSlides, setNewDeckSlides] = useState('');
   const [message, setMessage] = useState('');
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -25,19 +26,14 @@ export function CohortForm({ onCreate }: CohortFormProps) {
     try {
       await cohortRepo.create({ id: newId, name: newName, type: newType });
       // Automatically create a deck for this cohort (asked once per deck)
-      const totalSlides = window.prompt(
-        `How many slides are in "${newName}"'s main deck?`,
-        ''
-      );
-      if (totalSlides !== null && totalSlides.trim() !== '') {
-        const slides = parseInt(totalSlides, 10);
-        if (slides && slides > 0) {
-          await deckRepo.getOrCreate(newId, `${newName} Main Deck`, slides, newId);
-        }
+      const slides = parseInt(newDeckSlides, 10);
+      if (slides && slides > 0) {
+        await deckRepo.getOrCreate(newId, `${newName} Main Deck`, slides, newId);
       }
       setMessage(`Created cohort "${newName}"`);
       setNewId('');
       setNewName('');
+      setNewDeckSlides('');
       onCreate(newId);
     } catch (err) {
       setMessage('Error creating cohort: ' + (err as Error).message);
@@ -83,6 +79,17 @@ export function CohortForm({ onCreate }: CohortFormProps) {
               <option value="Evening">Evening</option>
               <option value="Weekend">Weekend</option>
             </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Total Slides</label>
+            <input
+              type="number"
+              min="1"
+              className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
+              value={newDeckSlides}
+              onChange={(e) => setNewDeckSlides(e.target.value)}
+              placeholder="e.g., 45"
+            />
           </div>
           <button
             type="submit"

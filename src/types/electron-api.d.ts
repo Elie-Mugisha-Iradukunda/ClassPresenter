@@ -208,6 +208,20 @@ export interface ElectronAPI {
     created_at: string;
     updated_at: string;
   }>>;
+  deckImportFile: (cohortId: string) => Promise<{
+    success: boolean;
+    cancelled?: boolean;
+    decks?: Array<{
+      id: string;
+      cohort_id: string;
+      name: string;
+      total_slides: number;
+      file_path: string | null;
+      file_type: string | null;
+      created_at: string;
+      updated_at: string;
+    }>;
+  }>;
 }
 
 declare global {

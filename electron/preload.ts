@@ -110,4 +110,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('deck:update-total-slides', { id, totalSlides }),
   deckListByCohort: (cohortId: string): Promise<unknown[]> =>
     ipcRenderer.invoke('deck:list-by-cohort', cohortId),
+  deckImportFile: (cohortId: string): Promise<unknown> =>
+    ipcRenderer.invoke('deck:import-file', cohortId),
 });
