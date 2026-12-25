@@ -5,13 +5,14 @@
   "main": "dist-electron/electron/main.js",
   "scripts": {
     "clean": "powershell -Command \"Remove-Item -Recurse -Force dist, dist-electron -ErrorAction SilentlyContinue\"",
-    "dev": "npm run build:electron && concurrently -k -n vite,electron -c cyan,magenta \"vite\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .\"",
+    "download:libreoffice": "node scripts/download-libreoffice.mjs",
     "build:electron": "electron-rebuild && tsc -p tsconfig.electron.json",
     "build:renderer": "vite build",
     "copy:assets": "node copy-assets.mjs",
     "build": "npm run clean && npm run build:electron && npm run build:renderer && npm run copy:assets",
     "rebuild": "electron-rebuild",
-    "start": "electron ."
+    "start": "electron .",
+    "package": "npm run build && electron-builder"
   },
   "keywords": [
     "electron",
@@ -31,6 +32,7 @@
     "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",
     "electron": "^45.8.1",
+    "electron-builder": "^25.9.3",
     "electron-rebuild": "^3.2.9",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.6.0",
@@ -45,5 +47,57 @@
   },
   "allowScripts": {
     "electron@45.8.1": true
+  },
+  "build": {
+    "appId": "org.classpresenter.desktop",
+    "productName": "ClassPresenter",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist-electron/**/*",
+      "dist/**/*",
+      "node_modules/**/*",
+      "resources/libreoffice/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/libreoffice",
+        "to": "libreoffice",
+        "filter": ["**/*"]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "resources/icon.ico"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": ["x64"]
+        },
+        {
+          "target": "deb",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "resources/icon.png",
+      "category": "Office"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64", "arm64"]
+        }
+      ],
+      "icon": "resources/icon.icns"
+    }
   }
 }

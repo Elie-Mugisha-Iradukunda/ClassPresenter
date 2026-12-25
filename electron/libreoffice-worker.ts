@@ -15,21 +15,48 @@ import * as fs from 'node:fs';
 /**
  * Possible LibreOffice executable paths per platform.
  * We try each in order; the first one that exists is used.
+ *
+ * Search order:
+ *   1. Bundled with the app (electron-builder extraResources) — zero-config for users
+ *   2. System installation (user manually installed LibreOffice)
+ *   3. PATH lookup
  */
 function findLibreOfficePath(): string | null {
   const platform = os.platform();
 
   const candidates: string[] = [];
 
+  // --- 1. Bundled with the app (electron-builder extraResources) ---
+  // In production, process.resourcesPath points to the app's resources dir.
+  // In dev mode, we look relative to the project root.
+  let bundledBase: string | null = null;
+
+  if (process.resourcesPath) {
+    // Production: resources are at <resourcesPath>/libreoffice/
+    bundledBase = path.join(process.resourcesPath, 'libreoffice');
+  } else {
+    // Dev mode: look in project-root/resources/libreoffice/
+    bundledBase = path.join(__dirname, '..', '..', 'resources', 'libreoffice');
+  }
+
+  if (bundledBase) {
+    if (platform === 'win32') {
+      // LibreOffice Portable puts soffice.exe in program/ subdirectory
+      candidates.push(path.join(bundledBase, 'program', 'soffice.exe'));
+      candidates.push(path.join(bundledBase, 'soffice.exe'));
+    } else {
+      candidates.push(path.join(bundledBase, 'program', 'soffice'));
+      candidates.push(path.join(bundledBase, 'soffice'));
+    }
+  }
+
+  // --- 2. System installation locations ---
   if (platform === 'win32') {
-    // Windows: common LibreOffice install locations
     candidates.push(
       'C:\\Program Files\\LibreOffice\\program\\soffice.exe',
       'C:\\Program Files (x86)\\LibreOffice\\program\\soffice.exe',
-      'C:\\Program Files\\LibreOffice\\program\\soffice.exe',
     );
   } else if (platform === 'linux') {
-    // Linux: common LibreOffice binary locations
     candidates.push(
       '/usr/bin/libreoffice',
       '/usr/bin/soffice',
@@ -38,7 +65,7 @@ function findLibreOfficePath(): string | null {
     );
   }
 
-  // Also try just the command name (if it's in PATH)
+  // --- 3. PATH lookup ---
   candidates.push(platform === 'win32' ? 'soffice.exe' : 'soffice');
 
   for (const candidate of candidates) {
