@@ -11,6 +11,8 @@ export function createSchema(): void {
       id          TEXT PRIMARY KEY,
       name        TEXT NOT NULL,
       type        TEXT NOT NULL CHECK (type IN ('Day', 'Evening', 'Weekend')),
+      schedule_date TEXT,
+      schedule_time TEXT,
       created_at  TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -87,4 +89,21 @@ export function createSchema(): void {
   `;
 
   database.exec(createTables);
+
+  // Backfill existing databases: add schedule_date/schedule_time if missing.
+  // SQLite has no ALTER TABLE ... ADD COLUMN IF NOT EXISTS, so we check
+  // pragma table_info first and only add when absent.
+  const hasColumn = (table: string, column: string): boolean => {
+    const info = database
+      .prepare(`PRAGMA table_info(${table})`)
+      .all() as Array<{ name: string }>;
+    return info.some((col) => col.name === column);
+  };
+
+  if (!hasColumn('cohorts', 'schedule_date')) {
+    database.prepare('ALTER TABLE cohorts ADD COLUMN schedule_date TEXT').run();
+  }
+  if (!hasColumn('cohorts', 'schedule_time')) {
+    database.prepare('ALTER TABLE cohorts ADD COLUMN schedule_time TEXT').run();
+  }
 }
