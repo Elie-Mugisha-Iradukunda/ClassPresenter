@@ -93,6 +93,87 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
     }
   );
 
+  // Present a file standalone (no cohort, no deck, no tracking)
+  // Opens a file dialog, then launches the presentation window.
+  ipcMain.handle(
+    'pdf:present-file',
+    async () => {
+      const result = await dialog.showOpenDialog({
+        title: 'Select File to Present',
+        filters: [
+          { name: 'PDF Files', extensions: ['pdf'] },
+          { name: 'PowerPoint Files', extensions: ['pptx', 'ppt'] },
+          { name: 'All Files', extensions: ['*'] }
+        ],
+        properties: ['openFile']
+      });
+
+      if (result.canceled || result.filePaths.length === 0) {
+        return { cancelled: true };
+      }
+
+      const filePath = result.filePaths[0];
+      const fileName = path.basename(filePath);
+
+      // Get page count for display
+      let totalSlides = 0;
+      try {
+        if (fileName.toLowerCase().endsWith('.pdf')) {
+          const pdfBytes = fs.readFileSync(filePath);
+          const pdfDoc = await PDFDocument.load(pdfBytes);
+          totalSlides = pdfDoc.getPageCount();
+        } else {
+          const zip = require('adm-zip');
+          const zipArchive = new zip(filePath);
+          const slideEntries = zipArchive.getEntries().filter(
+            (entry: any) =>
+              entry.entryName.startsWith('ppt/slides/slide') &&
+              entry.entryName.endsWith('.xml')
+          );
+          totalSlides = slideEntries.length;
+        }
+      } catch (err) {
+        console.error(`Error reading file ${filePath}:`, err);
+        totalSlides = 0;
+      }
+
+      const deckId = `standalone-${path.basename(filePath, path.extname(filePath))}`;
+
+      const pdfWindow = new BrowserWindow({
+        width: 1200,
+        height: 800,
+        frame: false,
+        fullscreen: true,
+        webPreferences: {
+          contextIsolation: true,
+          nodeIntegration: false,
+          preload: path.join(__dirname, '..', 'renderer', 'preload.js')
+        }
+      });
+
+      presentationWindows.set(pdfWindow.webContents.id, {
+        filePath,
+        deckId,
+        currentSlide: 1,
+      });
+
+      await pdfWindow.loadFile(path.join(__dirname, '..', 'renderer', 'pdf-presenter.html'), {
+        query: { filePath, deckId }
+      });
+
+      pdfWindow.on('closed', () => {
+        presentationWindows.delete(pdfWindow.webContents.id);
+      });
+
+      return {
+        success: true,
+        windowId: pdfWindow.id,
+        fileName,
+        totalSlides
+      };
+    }
+  );
+
   // Get the current slide for the window that sent the message
   ipcMain.handle(
     'pdf:get-current-slide',

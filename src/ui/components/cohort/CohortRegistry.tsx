@@ -3,6 +3,7 @@ import { CohortForm } from './CohortForm';
 import { CohortList } from './CohortList';
 import { ProgressTracker } from './ProgressTracker';
 import { SavedPositions } from './SavedPositions';
+import { StandalonePresenter } from '../presenter/StandalonePresenter';
 import { AssignmentManager } from '../assignment/AssignmentManager';
 import { ScheduleManager } from '../schedule/ScheduleManager';
 import { Reminders } from '../reminders/Reminders';
@@ -38,6 +39,7 @@ export function CohortRegistry() {
         </p>
 
         <CohortForm onCreate={onCreate} />
+        <StandalonePresenter />
         <CohortList onSelect={handleSelectCohort} selectedId={selectedCohortId} />
 
         {selectedCohortId && (

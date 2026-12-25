@@ -122,6 +122,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('deck:import-file', cohortId),
   pdfOpenPresentation: (filePath: string, deckId: string): Promise<unknown> =>
     ipcRenderer.invoke('pdf:open-presentation', { filePath, deckId }),
+  pdfPresentFile: (): Promise<unknown> =>
+    ipcRenderer.invoke('pdf:present-file'),
   deckDelete: (id: string): Promise<unknown> =>
     ipcRenderer.invoke('deck:delete', { id }),
 });
