@@ -1,5 +1,7 @@
 import { ipcMain } from 'electron';
 import Database from 'better-sqlite3';
+import { atomic } from '../atomic';
+import { addOutboxEntry } from '../outbox';
 import { TimingEventRepositorySqlite } from '../adapters/sqlite/timing-event.repository.sqlite';
 
 export function registerTimingIpcHandlers(db: Database.Database): void {
@@ -15,14 +17,34 @@ export function registerTimingIpcHandlers(db: Database.Database): void {
       eventType: string;
       durationMs: number;
     }) => {
-      return repo.create({
-        id: input.id,
-        cohortId: input.cohortId,
-        deckId: input.deckId,
-        slideNumber: input.slideNumber,
-        eventType: input.eventType as 'slide_active' | 'pause' | 'resume' | 'idle',
-        durationMs: input.durationMs,
+      const outboxId = `outbox-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      atomic((database) => {
+        // 1. State change: create timing event
+        repo.create({
+          id: input.id,
+          cohortId: input.cohortId,
+          deckId: input.deckId,
+          slideNumber: input.slideNumber,
+          eventType: input.eventType as 'slide_active' | 'pause' | 'resume' | 'idle',
+          durationMs: input.durationMs,
+        });
+
+        // 2. Outbox entry (so Feature #9 cloud sync can upload this change)
+        addOutboxEntry(database, {
+          id: outboxId,
+          table_name: 'timing_events',
+          record_id: input.id,
+          operation: 'insert',
+          payload: JSON.stringify({
+            cohortId: input.cohortId,
+            deckId: input.deckId,
+            slideNumber: input.slideNumber,
+            eventType: input.eventType,
+            durationMs: input.durationMs,
+          }),
+        });
       });
+      return { success: true };
     }
   );
 

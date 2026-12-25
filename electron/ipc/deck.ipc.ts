@@ -1,4 +1,4 @@
-import { ipcMain, dialog } from 'electron';
+import { ipcMain, dialog, app } from 'electron';
 import Database from 'better-sqlite3';
 import { DeckRepositorySqlite } from '../adapters/sqlite/deck.repository.sqlite';
 import * as path from 'path';
@@ -10,8 +10,8 @@ export function registerDeckIpcHandlers(db: Database.Database): void {
 
   ipcMain.handle(
     'deck:get-or-create',
-    async (_event, { id, name, totalSlides, cohortId }: { id: string; name: string; totalSlides: number; cohortId: string }) => {
-      return repo.getOrCreate(id, name, totalSlides, cohortId);
+    async (_event, { id, name, totalSlides, cohortId, filePath, fileType }: { id: string; name: string; totalSlides: number; cohortId: string; filePath: string; fileType: 'pdf' | 'pptx' | 'ppt' }) => {
+      return repo.getOrCreate(id, name, totalSlides, cohortId, filePath, fileType);
     }
   );
 
@@ -43,7 +43,6 @@ export function registerDeckIpcHandlers(db: Database.Database): void {
       const result = await dialog.showOpenDialog({
         title: 'Select Course Material',
         filters: [
-          { name: 'Documents', extensions: ['pdf', 'pptx', 'ppt'] },
           { name: 'PDF Files', extensions: ['pdf'] },
           { name: 'PowerPoint Files', extensions: ['pptx', 'ppt'] },
           { name: 'All Files', extensions: ['*'] }
@@ -78,7 +77,7 @@ export function registerDeckIpcHandlers(db: Database.Database): void {
             totalSlides = slideEntries.length;
             fileType = 'pptx';
           } else {
-            totalSlides = 0; // Unknown file type
+            totalSlides = 0;
             fileType = fileExt.replace('.', '');
           }
         } catch (err) {
@@ -87,19 +86,33 @@ export function registerDeckIpcHandlers(db: Database.Database): void {
           fileType = 'unknown';
         }
 
+        // Copy file to the app's user data directory under ClassPresenter/cohorts/<cohortId>/
         const deckId = `deck-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        const deckDestDir = path.join(app.getPath('userData'), 'ClassPresenter', 'cohorts', cohortId);
+        fs.mkdirSync(deckDestDir, { recursive: true });
+        const destFilePath = path.join(deckDestDir, fileName);
+        fs.copyFileSync(filePath, destFilePath);
+
         const deck = await repo.create({
           id: deckId,
           cohortId,
           name: fileName,
           totalSlides,
-          filePath,
-          fileType
+          filePath: destFilePath,
+          fileType: fileType as 'pdf' | 'pptx' | 'ppt',
         });
         importedDecks.push(deck);
       }
 
       return { success: true, decks: importedDecks };
+    }
+  );
+
+  // Delete a deck
+  ipcMain.handle(
+    'deck:delete',
+    async (_event, { id }: { id: string }) => {
+      return repo.delete(id);
     }
   );
 }

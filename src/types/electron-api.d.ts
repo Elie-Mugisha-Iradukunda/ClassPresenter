@@ -27,7 +27,6 @@ export interface ElectronAPI {
     type?: string
   ) => Promise<{ id: string; changes: number }>;
   deleteCohort: (id: string) => Promise<{ id: string; changes: number }>;
-
   // Progress tracking (Feature #3, Step 3.2)
   recordProgress: (cohortId: string, deckId: string, slideNumber: number) => Promise<unknown>;
   getProgress: (cohortId: string, deckId: string) => Promise<{
@@ -44,7 +43,6 @@ export interface ElectronAPI {
     slide_number: number;
     updated_at: string;
   }>>;
-
   // Assignment operations (Feature #4, Step 4.1)
   listAssignments: (cohortId: string) => Promise<Array<{
     id: string;
@@ -81,7 +79,6 @@ export interface ElectronAPI {
     due_date?: string;
   }) => Promise<{ id: string; changes: number }>;
   deleteAssignment: (id: string) => Promise<{ id: string; changes: number }>;
-
   // Schedule operations (Feature #4, Step 4.2)
   listSchedules: (cohortId: string) => Promise<Array<{
     id: string;
@@ -112,7 +109,6 @@ export interface ElectronAPI {
     end_time?: string;
   }) => Promise<{ id: string; changes: number }>;
   deleteSchedule: (id: string) => Promise<{ id: string; changes: number }>;
-
   // Reminder operations (Feature #4, Step 4.3)
   getUpcomingAssignments: (cohortId: string) => Promise<Array<{
     id: string;
@@ -132,7 +128,6 @@ export interface ElectronAPI {
     end_time: string;
     created_at: string;
   }>>;
-
   // Timing operations (Feature #5)
   recordTimingEvent: (
     id: string,
@@ -167,7 +162,6 @@ export interface ElectronAPI {
     confidence: string;
     sampleSize: number;
   } | null>;
-
   // Deck operations (Feature #5 - deck metadata)
   deckGet: (id: string) => Promise<{
     id: string;
@@ -222,6 +216,8 @@ export interface ElectronAPI {
       updated_at: string;
     }>;
   }>;
+  deckDelete: (id: string) => Promise<unknown>;
+  pdfOpenPresentation: (filePath: string, deckId: string) => Promise<unknown>;
 }
 
 declare global {

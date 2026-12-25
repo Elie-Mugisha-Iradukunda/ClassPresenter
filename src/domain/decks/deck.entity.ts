@@ -1,10 +1,12 @@
+export type DeckType = 'pdf' | 'pptx' | 'ppt';
+
 export interface Deck {
   id: string;
   cohortId: string;
   name: string;
   totalSlides: number;
   filePath: string | null;
-  fileType: string | null;
+  fileType: DeckType | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -14,15 +16,15 @@ export interface CreateDeckInput {
   cohortId: string;
   name: string;
   totalSlides: number;
-  filePath?: string | null;
-  fileType?: string | null;
+  filePath: string | null;
+  fileType: DeckType | null;
 }
 
 export interface UpdateDeckInput {
   name?: string;
   totalSlides?: number;
   filePath?: string | null;
-  fileType?: string | null;
+  fileType?: DeckType | null;
 }
 
 export function createDeck(input: CreateDeckInput, now: string): Deck {

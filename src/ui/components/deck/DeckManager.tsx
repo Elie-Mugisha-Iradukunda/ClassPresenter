@@ -12,6 +12,8 @@ interface DeckManagerProps {
 
 export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManagerProps) {
   const [decks, setDecks] = useState<Deck[]>([]);
+  const [newDeckName, setNewDeckName] = useState('');
+  const [newDeckSlides, setNewDeckSlides] = useState('');
   const [message, setMessage] = useState('');
   const [importing, setImporting] = useState(false);
 
@@ -27,6 +29,36 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
       setMessage('Error loading decks: ' + (err as Error).message);
     }
   }, [cohortId, deckRepo]);
+
+  const addDeck = async () => {
+    const name = newDeckName.trim();
+    if (!name) {
+      setMessage('Please enter a deck name.');
+      return;
+    }
+    const totalSlides = parseInt(newDeckSlides, 10);
+    if (!totalSlides || totalSlides < 1) {
+      setMessage('Please enter a valid number of slides.');
+      return;
+    }
+    try {
+      const deckId = `deck-${Date.now()}`;
+      await deckRepo.create({
+        id: deckId,
+        cohortId,
+        name,
+        totalSlides,
+        filePath: null,
+        fileType: null,
+      });
+      setMessage(`Created deck "${name}"`);
+      setNewDeckName('');
+      setNewDeckSlides('');
+      await loadDecks();
+    } catch (err) {
+      setMessage('Error creating deck: ' + (err as Error).message);
+    }
+  };
 
   const importFile = async () => {
     setImporting(true);
@@ -54,7 +86,7 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
 
   return (
     <div className="bg-white p-6 rounded-lg shadow mb-8">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="text-xl font-semibold text-brand-900">Course Materials (Decks)</h2>
           <p className="text-sm text-brand-600">

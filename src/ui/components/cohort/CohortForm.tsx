@@ -1,10 +1,8 @@
 import { useState, useCallback } from 'react';
 import type { CohortType } from '../../../domain/cohorts/cohort.entity';
 import { CohortRepositoryIpc } from '../../../adapters/ipc/cohort.ipc';
-import { DeckRepositoryIpc } from '../../../adapters/ipc/deck.ipc';
 
 const cohortRepo = new CohortRepositoryIpc();
-const deckRepo = new DeckRepositoryIpc();
 
 interface CohortFormProps {
   onCreate: (cohortId: string) => void;
@@ -14,7 +12,6 @@ export function CohortForm({ onCreate }: CohortFormProps) {
   const [newId, setNewId] = useState('');
   const [newName, setNewName] = useState('');
   const [newType, setNewType] = useState<CohortType>('Day');
-  const [newDeckSlides, setNewDeckSlides] = useState('');
   const [message, setMessage] = useState('');
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -25,15 +22,9 @@ export function CohortForm({ onCreate }: CohortFormProps) {
     }
     try {
       await cohortRepo.create({ id: newId, name: newName, type: newType });
-      // Automatically create a deck for this cohort (asked once per deck)
-      const slides = parseInt(newDeckSlides, 10);
-      if (slides && slides > 0) {
-        await deckRepo.getOrCreate(newId, `${newName} Main Deck`, slides, newId);
-      }
       setMessage(`Created cohort "${newName}"`);
       setNewId('');
       setNewName('');
-      setNewDeckSlides('');
       onCreate(newId);
     } catch (err) {
       setMessage('Error creating cohort: ' + (err as Error).message);
@@ -44,7 +35,7 @@ export function CohortForm({ onCreate }: CohortFormProps) {
     <div className="bg-white p-6 rounded-lg shadow mb-8">
       <h2 className="text-xl font-semibold mb-4">Add New Cohort</h2>
       <p className="text-sm text-brand-600 mb-4">
-        Creating a cohort also sets up its teaching deck for tracking.
+        Create a cohort to start teaching. Add course materials (PDFs) after creating.
       </p>
       <form onSubmit={handleCreate} className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
@@ -79,17 +70,6 @@ export function CohortForm({ onCreate }: CohortFormProps) {
               <option value="Evening">Evening</option>
               <option value="Weekend">Weekend</option>
             </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">Total Slides</label>
-            <input
-              type="number"
-              min="1"
-              className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
-              value={newDeckSlides}
-              onChange={(e) => setNewDeckSlides(e.target.value)}
-              placeholder="e.g., 45"
-            />
           </div>
           <button
             type="submit"

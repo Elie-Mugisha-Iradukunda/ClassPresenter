@@ -56,9 +56,11 @@ export function CohortRegistry() {
                 />
                 <SavedPositions
                   cohortId={selectedCohortId}
-                  onResume={(deck, slide) => {
-                    setSelectedDeckId(deck);
-                    setTotalSlides(slide);
+                  onResume={(deckId, slideNumber) => {
+                    setSelectedDeckId(deckId);
+                    // Don't overwrite totalSlides with the resume slide number.
+                    // The deck's real totalSlides comes from DeckManager selection.
+                    setTotalSlides(0);
                   }}
                 />
                 <AssignmentManager cohortId={selectedCohortId} />
