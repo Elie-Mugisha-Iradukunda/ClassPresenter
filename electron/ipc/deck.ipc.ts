@@ -4,6 +4,8 @@ import { DeckRepositorySqlite } from '../adapters/sqlite/deck.repository.sqlite'
 import * as path from 'path';
 import * as fs from 'fs';
 import { PDFDocument } from 'pdf-lib';
+import { atomic } from '../atomic';
+import { addOutboxEntry } from '../outbox';
 
 /**
  * Sanitize a filename into a human-readable, URL-safe ID.
@@ -113,14 +115,43 @@ export function registerDeckIpcHandlers(db: Database.Database): void {
         const destFilePath = path.join(deckDestDir, fileName);
         fs.copyFileSync(filePath, destFilePath);
 
-        const deck = await repo.create({
+        const outboxId = `outbox-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        atomic((database) => {
+          // repo.create() performs synchronous DB writes (.run is synchronous),
+          // safe to call inside atomic() without await.
+          repo.create({
+            id: deckId,
+            cohortId,
+            name: fileName,
+            totalSlides,
+            filePath: destFilePath,
+            fileType: fileType as 'pdf' | 'pptx' | 'ppt',
+          });
+          // ADR-002: state change + outbox entry committed in one transaction
+          addOutboxEntry(database, {
+            id: outboxId,
+            table_name: 'decks',
+            record_id: deckId,
+            operation: 'insert',
+            payload: JSON.stringify({
+              cohortId,
+              name: fileName,
+              totalSlides,
+              filePath: destFilePath,
+              fileType,
+            }),
+          });
+        });
+        const deck = {
           id: deckId,
           cohortId,
           name: fileName,
           totalSlides,
           filePath: destFilePath,
           fileType: fileType as 'pdf' | 'pptx' | 'ppt',
-        });
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
         importedDecks.push(deck);
       }
 
