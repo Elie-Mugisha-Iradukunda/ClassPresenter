@@ -4,10 +4,12 @@
   "description": "Offline-first desktop presenter and assignment tracker for lecturers",
   "main": "dist-electron/electron/main.js",
   "scripts": {
+    "clean": "powershell -Command \"Remove-Item -Recurse -Force dist, dist-electron -ErrorAction SilentlyContinue\"",
     "dev": "npm run build:electron && concurrently -k -n vite,electron -c cyan,magenta \"vite\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .\"",
     "build:electron": "electron-rebuild && tsc -p tsconfig.electron.json",
     "build:renderer": "vite build",
-    "build": "npm run build:electron && npm run build:renderer && copy-html.bat",
+    "copy:assets": "node copy-assets.mjs",
+    "build": "npm run clean && npm run build:electron && npm run build:renderer && npm run copy:assets",
     "rebuild": "electron-rebuild",
     "start": "electron ."
   },
