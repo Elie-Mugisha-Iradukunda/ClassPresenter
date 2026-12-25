@@ -9,25 +9,48 @@ interface CohortFormProps {
 }
 
 export function CohortForm({ onCreate }: CohortFormProps) {
-  const [newId, setNewId] = useState('');
   const [newName, setNewName] = useState('');
   const [newType, setNewType] = useState<CohortType>('Day');
+  const [scheduleDate, setScheduleDate] = useState('');
+  const [scheduleTime, setScheduleTime] = useState('');
   const [message, setMessage] = useState('');
+  const [creating, setCreating] = useState(false);
+
+  const generateId = useCallback((name: string): string => {
+    return (
+      name
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'cohort'
+    );
+  }, []);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newId || !newName) {
-      setMessage('Please enter both ID and name.');
+    if (!newName.trim()) {
+      setMessage('Cohort name is required.');
       return;
     }
+    setCreating(true);
     try {
-      await cohortRepo.create({ id: newId, name: newName, type: newType });
+      const id = generateId(newName);
+      await cohortRepo.create({
+        id,
+        name: newName.trim(),
+        type: newType,
+        scheduleDate: scheduleDate || undefined,
+        scheduleTime: scheduleTime || undefined,
+      });
       setMessage(`Created cohort "${newName}"`);
-      setNewId('');
       setNewName('');
-      onCreate(newId);
+      setScheduleDate('');
+      setScheduleTime('');
+      onCreate(id);
     } catch (err) {
       setMessage('Error creating cohort: ' + (err as Error).message);
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -38,26 +61,20 @@ export function CohortForm({ onCreate }: CohortFormProps) {
         Create a cohort to start teaching. Add course materials (PDFs) after creating.
       </p>
       <form onSubmit={handleCreate} className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
           <div>
-            <label className="block text-sm font-medium mb-1">Cohort ID</label>
-            <input
-              type="text"
-              className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
-              value={newId}
-              onChange={(e) => setNewId(e.target.value)}
-              placeholder="e.g., day-2026"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">Name</label>
+            <label className="block text-sm font-medium mb-1">Cohort Name</label>
             <input
               type="text"
               className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="e.g., Day Cohort"
+              placeholder="e.g., Day Cohort 2027"
+              required
             />
+            <p className="text-xs text-brand-400 mt-1">
+              Cohort ID is generated automatically from the name
+            </p>
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">Type</label>
@@ -71,11 +88,30 @@ export function CohortForm({ onCreate }: CohortFormProps) {
               <option value="Weekend">Weekend</option>
             </select>
           </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Class Date</label>
+            <input
+              type="date"
+              className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
+              value={scheduleDate}
+              onChange={(e) => setScheduleDate(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Class Time</label>
+            <input
+              type="time"
+              className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
+              value={scheduleTime}
+              onChange={(e) => setScheduleTime(e.target.value)}
+            />
+          </div>
           <button
             type="submit"
-            className="bg-brand-900 text-white px-6 py-2 rounded hover:bg-brand-800 transition"
+            disabled={creating || !newName.trim()}
+            className="bg-brand-900 text-white px-6 py-2 rounded hover:bg-brand-800 disabled:opacity-50 transition"
           >
-            Create Cohort
+            {creating ? 'Creating...' : 'Create Cohort'}
           </button>
         </div>
       </form>
