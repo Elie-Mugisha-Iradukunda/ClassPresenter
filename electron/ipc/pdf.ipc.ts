@@ -75,7 +75,8 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
       });
 
       // Track this window's presentation state
-      presentationWindows.set(pdfWindow.webContents.id, {
+      const webContentsId = pdfWindow.webContents.id;
+      presentationWindows.set(webContentsId, {
         filePath,
         deckId,
         currentSlide: 1,
@@ -86,7 +87,7 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
       });
 
       pdfWindow.on('closed', () => {
-        presentationWindows.delete(pdfWindow.webContents.id);
+        presentationWindows.delete(webContentsId);
       });
 
       return { success: true, windowId: pdfWindow.id };
@@ -151,7 +152,8 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
         }
       });
 
-      presentationWindows.set(pdfWindow.webContents.id, {
+      const webContentsId = pdfWindow.webContents.id;
+      presentationWindows.set(webContentsId, {
         filePath,
         deckId,
         currentSlide: 1,
@@ -162,7 +164,7 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
       });
 
       pdfWindow.on('closed', () => {
-        presentationWindows.delete(pdfWindow.webContents.id);
+        presentationWindows.delete(webContentsId);
       });
 
       return {

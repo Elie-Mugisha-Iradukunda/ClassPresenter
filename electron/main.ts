@@ -33,7 +33,7 @@ function loadRenderer(win: BrowserWindow, kind: WindowKind): void {
     });
   } else {
     win
-      .loadFile(path.join(__dirname, '../dist/index.html'), { query })
+      .loadFile(path.join(__dirname, '../../dist/index.html'), { query })
       .catch((err) => {
         console.error(`Failed to load renderer (${kind} window):`, err);
       });
