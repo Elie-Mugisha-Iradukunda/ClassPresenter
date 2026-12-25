@@ -65,34 +65,49 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
   ipcMain.handle(
     'pdf:open-presentation',
     async (_event, { filePath, deckId }: { filePath: string; deckId: string }) => {
-      const pdfWindow = new BrowserWindow({
-        width: 1200,
-        height: 800,
-        frame: false,
-        fullscreen: true,
-        webPreferences: {
-          contextIsolation: true,
-          nodeIntegration: false,
-          preload: path.join(__dirname, '..', 'renderer', 'preload.js')
-        }
-      });
+      console.log('[pdf:open-presentation] Opening PDF:', filePath, 'deckId:', deckId);
 
-      const webContentsId = pdfWindow.webContents.id;
-      presentationWindows.set(webContentsId, {
-        filePath,
-        deckId,
-        currentSlide: 1,
-      });
+      try {
+        const pdfWindow = new BrowserWindow({
+          width: 1200,
+          height: 800,
+          frame: false,
+          fullscreen: true,
+          webPreferences: {
+            contextIsolation: true,
+            nodeIntegration: false,
+            preload: path.join(__dirname, 'renderer', 'preload.js')
+          }
+        });
 
-      await pdfWindow.loadFile(path.join(__dirname, '..', 'renderer', 'pdf-presenter.html'), {
-        query: { filePath, deckId }
-      });
+        const webContentsId = pdfWindow.webContents.id;
+        presentationWindows.set(webContentsId, {
+          filePath,
+          deckId,
+          currentSlide: 1,
+        });
 
-      pdfWindow.on('closed', () => {
-        presentationWindows.delete(webContentsId);
-      });
+        pdfWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription, validatedURL) => {
+          console.error('[pdf:open-presentation] Failed to load:', errorCode, errorDescription, validatedURL);
+        });
 
-      return { success: true, windowId: pdfWindow.id };
+        pdfWindow.webContents.on('did-finish-load', () => {
+          console.log('[pdf:open-presentation] Load finished successfully');
+        });
+
+        await pdfWindow.loadFile(path.join(__dirname, 'renderer', 'pdf-presenter.html'), {
+          query: { filePath, deckId }
+        });
+
+        pdfWindow.on('closed', () => {
+          presentationWindows.delete(webContentsId);
+        });
+
+        return { success: true, windowId: pdfWindow.id };
+      } catch (err) {
+        console.error('[pdf:open-presentation] Error creating window:', err);
+        return { success: false, error: (err as Error).message };
+      }
     }
   );
 
