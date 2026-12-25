@@ -5,6 +5,19 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { PDFDocument } from 'pdf-lib';
 
+/**
+ * Sanitize a filename into a human-readable, URL-safe ID.
+ * e.g., "Introduction to CS.pdf" -> "introduction-to-cs"
+ */
+function sanitizeId(fileName: string): string {
+  return fileName
+    .replace(/\.[^/.]+$/, '') // strip extension
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-') // replace non-alphanumeric runs with single dash
+    .replace(/^-+|-+$/g, '') || 'material';
+}
+
 export function registerDeckIpcHandlers(db: Database.Database): void {
   const repo = new DeckRepositorySqlite(db);
 
@@ -87,7 +100,14 @@ export function registerDeckIpcHandlers(db: Database.Database): void {
         }
 
         // Copy file to the app's user data directory under ClassPresenter/cohorts/<cohortId>/
-        const deckId = `deck-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        const baseId = sanitizeId(fileName);
+        let deckId = baseId;
+        // Avoid ID collisions within the same cohort by appending a counter
+        let counter = 1;
+        while (await repo.get(deckId)) {
+          deckId = `${baseId}-${counter}`;
+          counter += 1;
+        }
         const deckDestDir = path.join(app.getPath('userData'), 'ClassPresenter', 'cohorts', cohortId);
         fs.mkdirSync(deckDestDir, { recursive: true });
         const destFilePath = path.join(deckDestDir, fileName);
