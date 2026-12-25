@@ -1,4 +1,0 @@
-# LibreOffice binaries go here.
-# Run: npm run download:libreoffice
-# Or manually extract LibreOffice portable into this folder.
-# Ensure soffice (Linux) or soffice.exe (Windows) is directly in this directory.

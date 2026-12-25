@@ -230,13 +230,6 @@ export interface ElectronAPI {
   }>;
   deckDelete: (id: string) => Promise<unknown>;
   pdfOpenPresentation: (filePath: string, deckId: string) => Promise<unknown>;
-  pdfPresentFile: () => Promise<{
-    success: boolean;
-    cancelled?: boolean;
-    windowId?: number;
-    fileName?: string;
-    totalSlides?: number;
-  }>;
 }
 
 declare global {

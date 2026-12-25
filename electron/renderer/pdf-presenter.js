@@ -18,7 +18,20 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = './pdf.js/pdf.worker.mjs';
 
 async function loadPdf(url) {
   const loadingTask = pdfjsLib.getDocument({ url });
-  pdfDoc = await loadingTask.promise;
+  try {
+    pdfDoc = await loadingTask.promise;
+  } catch (err) {
+    console.error('Failed to load PDF:', err);
+    document.body.innerHTML = `
+      <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; color: #fff; font-family: sans-serif; text-align: center; padding: 20px;">
+        <h2>Failed to Load PDF</h2>
+        <p style="color: #ff6b6b; margin: 10px 0;">${err.message}</p>
+        <p style="color: #888;">File: ${url}</p>
+        <button onclick="window.close()" style="padding: 10px 20px; background: #3b82f6; color: #fff; border: none; border-radius: 6px; cursor: pointer;">Close</button>
+      </div>
+    `;
+    return;
+  }
   totalPages = pdfDoc.numPages;
   totalPagesEl.textContent = totalPages;
   currentPage = 1;
@@ -30,11 +43,15 @@ async function renderPage(num) {
   isRendering = true;
 
   const page = await pdfDoc.getPage(num);
-  const viewport = page.getViewport({ scale: 1 });
+
+  // Render at 2x scale for crisp text on modern displays.
+  // scale: 1 = 72 DPI (blurry on Retina/HD screens).
+  const viewport = page.getViewport({ scale: 2 });
+
   const scale = Math.min(
     window.innerWidth / viewport.width,
     window.innerHeight / viewport.height
-  ) * 0.95;
+  );
   const scaledViewport = page.getViewport({ scale });
 
   pdfCanvas.height = scaledViewport.height;

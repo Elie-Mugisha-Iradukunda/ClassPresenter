@@ -113,7 +113,7 @@ export class DeckRepositorySqlite implements DeckRepository {
     });
   }
 
-  async getOrCreate(id: string, name: string, totalSlides: number, cohortId: string, filePath: string, fileType: 'pdf' | 'pptx' | 'ppt'): Promise<Deck> {
+  async getOrCreate(id: string, name: string, totalSlides: number, cohortId: string, filePath: string, fileType: 'pdf'): Promise<Deck> {
     const existing = await this.get(id);
     if (existing) return existing;
     return this.create({ id, cohortId, name, totalSlides, filePath, fileType });
@@ -140,7 +140,7 @@ export class DeckRepositorySqlite implements DeckRepository {
       name: row.name,
       totalSlides: row.total_slides,
       filePath: row.file_path,
-      fileType: row.file_type as 'pdf' | 'pptx' | 'ppt',
+      fileType: row.file_type as 'pdf',
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };

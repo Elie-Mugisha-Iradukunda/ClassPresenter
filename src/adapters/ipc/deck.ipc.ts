@@ -13,7 +13,7 @@ export class DeckRepositoryIpc implements DeckRepository {
       name: row.name,
       totalSlides: row.total_slides,
       filePath: row.file_path,
-      fileType: row.file_type as 'pdf' | 'pptx' | 'ppt' | null,
+      fileType: row.file_type as 'pdf' | null,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };
@@ -27,7 +27,7 @@ export class DeckRepositoryIpc implements DeckRepository {
       name: r.name,
       totalSlides: r.total_slides,
       filePath: r.file_path,
-      fileType: r.file_type as 'pdf' | 'pptx' | 'ppt' | null,
+      fileType: r.file_type as 'pdf' | null,
       createdAt: r.created_at,
       updatedAt: r.updated_at,
     }));
@@ -46,20 +46,20 @@ export class DeckRepositoryIpc implements DeckRepository {
       name: result.name,
       totalSlides: result.total_slides,
       filePath: result.file_path,
-      fileType: result.file_type as 'pdf' | 'pptx' | 'ppt' | null,
+      fileType: result.file_type as 'pdf' | null,
       createdAt: result.created_at,
       updatedAt: result.updated_at,
     };
   }
 
-  async update(id: string, input: { name?: string; totalSlides?: number; filePath?: string | null; fileType?: 'pdf' | 'pptx' | 'ppt' | null }): Promise<Deck | null> {
+  async update(id: string, input: { name?: string; totalSlides?: number; filePath?: string | null; fileType?: 'pdf' | null }): Promise<Deck | null> {
     if (input.totalSlides !== undefined) {
       await api.deckUpdateTotalSlides(id, input.totalSlides);
     }
     return this.get(id);
   }
 
-  async getOrCreate(id: string, name: string, totalSlides: number, cohortId: string, filePath: string | null, fileType: 'pdf' | 'pptx' | 'ppt' | null): Promise<Deck> {
+  async getOrCreate(id: string, name: string, totalSlides: number, cohortId: string, filePath: string | null, fileType: 'pdf' | null): Promise<Deck> {
     return this.create({ id, cohortId, name, totalSlides, filePath, fileType });
   }
 
@@ -80,7 +80,7 @@ export class DeckRepositoryIpc implements DeckRepository {
         name: d.name,
         totalSlides: d.total_slides,
         filePath: d.file_path,
-        fileType: d.file_type as 'pdf' | 'pptx' | 'ppt' | null,
+        fileType: d.file_type as 'pdf' | null,
         createdAt: d.created_at,
         updatedAt: d.updated_at,
       })) || []

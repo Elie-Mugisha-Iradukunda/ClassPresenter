@@ -1,4 +1,4 @@
-export type DeckType = 'pdf' | 'pptx' | 'ppt';
+export type DeckType = 'pdf';
 
 export interface Deck {
   id: string;

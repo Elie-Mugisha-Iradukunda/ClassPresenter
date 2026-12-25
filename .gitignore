@@ -22,22 +22,6 @@ coverage/
 tmp/
 temp/
 
-# LibreOffice binaries (downloaded separately per developer/user)
-resources/libreoffice/program/
-resources/libreoffice/Data/
-resources/libreoffice/share/
-resources/libreoffice/presets/
-resources/libreoffice/Other/
-resources/libreoffice/help/
-resources/libreoffice/readmes/
-resources/libreoffice/*.exe
-resources/libreoffice/*.fodt
-resources/libreoffice/*.html
-resources/libreoffice/*.txt
-resources/libreoffice/*.ini
-resources/libreoffice/NOTICE
-resources/libreoffice/LICENSE.html
-
 # OS & editor clutter
 .DS_Store
 Thumbs.db

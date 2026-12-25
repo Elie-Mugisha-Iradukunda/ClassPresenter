@@ -58,7 +58,7 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
         <div>
           <h2 className="text-xl font-semibold text-brand-900">Course Materials</h2>
           <p className="text-sm text-brand-600">
-            Upload PDFs or PowerPoint files for this cohort. Click Present to start.
+            Upload PDF files for this cohort. Click Present to start.
           </p>
         </div>
         <button
@@ -66,7 +66,7 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
           disabled={importing}
           className="bg-brand-900 text-white px-4 py-2 rounded hover:bg-brand-800 transition text-sm disabled:opacity-50"
         >
-          {importing ? 'Importing...' : '+ Import Course Material'}
+          {importing ? 'Importing...' : '+ Import PDF'}
         </button>
       </div>
 
@@ -74,7 +74,7 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
         <div className="text-center py-8 text-brand-600">
           <p>No course materials for this cohort yet.</p>
           <p className="text-xs text-brand-400 mt-2">
-            Click "+ Import Course Material" to add PDF or PowerPoint files.
+            Click "+ Import PDF" to add a PDF file.
           </p>
         </div>
       ) : (
@@ -83,7 +83,6 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
             <tr className="bg-brand-50 text-brand-600">
               <th className="border border-brand-200 px-4 py-2 text-left text-sm">File Name</th>
               <th className="border border-brand-200 px-4 py-2 text-left text-sm">Pages</th>
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Type</th>
               <th className="border border-brand-200 px-4 py-2 text-left text-sm">Action</th>
             </tr>
           </thead>
@@ -95,9 +94,6 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
                 </td>
                 <td className="border border-brand-200 px-4 py-2 text-sm text-brand-500 font-mono">
                   {d.totalSlides > 0 ? d.totalSlides : '—'}
-                </td>
-                <td className="border border-brand-200 px-4 py-2 text-sm text-brand-500">
-                  {d.fileType ? d.fileType.toUpperCase() : 'Unknown'}
                 </td>
                 <td className="border border-brand-200 px-4 py-2 text-left">
                   <button
