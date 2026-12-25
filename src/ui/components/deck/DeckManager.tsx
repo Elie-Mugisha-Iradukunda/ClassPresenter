@@ -12,8 +12,6 @@ interface DeckManagerProps {
 
 export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManagerProps) {
   const [decks, setDecks] = useState<Deck[]>([]);
-  const [newDeckName, setNewDeckName] = useState('');
-  const [newDeckSlides, setNewDeckSlides] = useState('');
   const [message, setMessage] = useState('');
   const [importing, setImporting] = useState(false);
 
@@ -26,39 +24,9 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
       const cohortDecks = await deckRepo.listByCohort(cohortId);
       setDecks(cohortDecks);
     } catch (err) {
-      setMessage('Error loading decks: ' + (err as Error).message);
+      setMessage('Error loading course materials: ' + (err as Error).message);
     }
   }, [cohortId, deckRepo]);
-
-  const addDeck = async () => {
-    const name = newDeckName.trim();
-    if (!name) {
-      setMessage('Please enter a deck name.');
-      return;
-    }
-    const totalSlides = parseInt(newDeckSlides, 10);
-    if (!totalSlides || totalSlides < 1) {
-      setMessage('Please enter a valid number of slides.');
-      return;
-    }
-    try {
-      const deckId = `deck-${Date.now()}`;
-      await deckRepo.create({
-        id: deckId,
-        cohortId,
-        name,
-        totalSlides,
-        filePath: null,
-        fileType: null,
-      });
-      setMessage(`Created deck "${name}"`);
-      setNewDeckName('');
-      setNewDeckSlides('');
-      await loadDecks();
-    } catch (err) {
-      setMessage('Error creating deck: ' + (err as Error).message);
-    }
-  };
 
   const importFile = async () => {
     setImporting(true);
@@ -66,11 +34,11 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
       const result = await deckRepo.importFile(cohortId);
       if (result.cancelled) return;
       if (result.success && result.decks) {
-        setMessage(`Imported ${result.decks.length} deck(s)`);
+        setMessage(`Imported ${result.decks.length} material(s)`);
         setDecks([...decks, ...result.decks]);
         result.decks.forEach((d) => onDeckAdded?.(d));
       } else {
-        setMessage('No decks were imported.');
+        setMessage('No materials were imported.');
       }
     } catch (err) {
       setMessage('Error importing file: ' + (err as Error).message);
@@ -79,18 +47,18 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
     }
   };
 
-  const selectDeck = (deckId: string, totalSlides: number) => {
+  const presentDeck = (deckId: string, totalSlides: number) => {
     onSelectDeck(deckId, totalSlides);
-    setMessage(`Selected deck: ${decks.find((d) => d.id === deckId)?.name}`);
+    setMessage(`Opening: ${decks.find((d) => d.id === deckId)?.name}`);
   };
 
   return (
     <div className="bg-white p-6 rounded-lg shadow mb-8">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-semibold text-brand-900">Course Materials (Decks)</h2>
+          <h2 className="text-xl font-semibold text-brand-900">Course Materials</h2>
           <p className="text-sm text-brand-600">
-            Select a deck to start presenting and tracking
+            Upload PDFs or PowerPoint files for this cohort. Click Present to start.
           </p>
         </div>
         <button
@@ -104,7 +72,7 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
 
       {decks.length === 0 ? (
         <div className="text-center py-8 text-brand-600">
-          <p>No decks for this cohort yet.</p>
+          <p>No course materials for this cohort yet.</p>
           <p className="text-xs text-brand-400 mt-2">
             Click "+ Import Course Material" to add PDF or PowerPoint files.
           </p>
@@ -113,9 +81,9 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
         <table className="w-full border-collapse border border-brand-200">
           <thead>
             <tr className="bg-brand-50 text-brand-600">
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Deck Name</th>
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Total Slides</th>
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">File Type</th>
+              <th className="border border-brand-200 px-4 py-2 text-left text-sm">File Name</th>
+              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Pages</th>
+              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Type</th>
               <th className="border border-brand-200 px-4 py-2 text-left text-sm">Action</th>
             </tr>
           </thead>
@@ -126,17 +94,17 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
                   {d.name}
                 </td>
                 <td className="border border-brand-200 px-4 py-2 text-sm text-brand-500 font-mono">
-                  {d.totalSlides}
+                  {d.totalSlides > 0 ? d.totalSlides : '—'}
                 </td>
                 <td className="border border-brand-200 px-4 py-2 text-sm text-brand-500">
                   {d.fileType ? d.fileType.toUpperCase() : 'Unknown'}
                 </td>
                 <td className="border border-brand-200 px-4 py-2 text-left">
                   <button
-                    onClick={() => selectDeck(d.id, d.totalSlides)}
+                    onClick={() => presentDeck(d.id, d.totalSlides)}
                     className="bg-brand-900 text-white px-4 py-1.5 rounded hover:bg-brand-800 text-sm transition"
                   >
-                    Start Presenting
+                    Present
                   </button>
                 </td>
               </tr>
