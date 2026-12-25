@@ -52,14 +52,12 @@ export function CohortRegistry() {
                 <ProgressTracker
                   cohortId={selectedCohortId}
                   deckId={selectedDeckId}
-                  totalSlides={totalSlides}
                 />
                 <SavedPositions
                   cohortId={selectedCohortId}
                   onResume={(deckId, slideNumber) => {
                     setSelectedDeckId(deckId);
-                    // Don't overwrite totalSlides with the resume slide number.
-                    // The deck's real totalSlides comes from DeckManager selection.
+                    // Don't overwrite totalSlides — ProgressTracker no longer needs it.
                     setTotalSlides(0);
                   }}
                 />
