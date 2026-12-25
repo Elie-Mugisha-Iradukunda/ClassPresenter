@@ -4,6 +4,8 @@ export interface Cohort {
   id: string;
   name: string;
   type: CohortType;
+  scheduleDate?: string; // YYYY-MM-DD, optional
+  scheduleTime?: string; // HH:MM, optional
   createdAt: string;
   updatedAt: string;
 }
@@ -12,11 +14,15 @@ export interface CreateCohortInput {
   id: string;
   name: string;
   type: CohortType;
+  scheduleDate?: string;
+  scheduleTime?: string;
 }
 
 export interface UpdateCohortInput {
   name?: string;
   type?: CohortType;
+  scheduleDate?: string;
+  scheduleTime?: string;
 }
 
 export function isValidCohortType(type: string): type is CohortType {
@@ -34,6 +40,8 @@ export function createCohort(input: CreateCohortInput, now: string): Cohort {
     id: input.id,
     name: input.name.trim(),
     type: input.type,
+    scheduleDate: input.scheduleDate ?? undefined,
+    scheduleTime: input.scheduleTime ?? undefined,
     createdAt: now,
     updatedAt: now,
   };
