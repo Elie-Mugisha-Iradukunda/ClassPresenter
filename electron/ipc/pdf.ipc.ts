@@ -3,6 +3,7 @@ import Database from 'better-sqlite3';
 import * as path from 'path';
 import * as fs from 'fs';
 import { PDFDocument } from 'pdf-lib';
+import { DeckRepositorySqlite } from '../adapters/sqlite/deck.repository.sqlite';
 
 // Tracks active presentation windows so slide navigation state lives per window.
 interface PresentationWindowState {
@@ -18,6 +19,8 @@ function getWindowState(contents: WebContents): PresentationWindowState | undefi
 }
 
 export function registerPdfIpcHandlers(db: Database.Database): void {
+  const repo = new DeckRepositorySqlite(db);
+
   // Open file dialog to select a PDF file
   ipcMain.handle(
     'pdf:select-file',
@@ -74,7 +77,6 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
         }
       });
 
-      // Track this window's presentation state
       const webContentsId = pdfWindow.webContents.id;
       presentationWindows.set(webContentsId, {
         filePath,
@@ -95,7 +97,6 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
   );
 
   // Present a file standalone (no cohort, no deck, no tracking)
-  // Opens a file dialog, then launches the presentation window.
   ipcMain.handle(
     'pdf:present-file',
     async () => {
@@ -116,7 +117,6 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
       const filePath = result.filePaths[0];
       const fileName = path.basename(filePath);
 
-      // Get page count for display
       let totalSlides = 0;
       try {
         if (fileName.toLowerCase().endsWith('.pdf')) {
@@ -124,14 +124,9 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
           const pdfDoc = await PDFDocument.load(pdfBytes);
           totalSlides = pdfDoc.getPageCount();
         } else {
-          const zip = require('adm-zip');
-          const zipArchive = new zip(filePath);
-          const slideEntries = zipArchive.getEntries().filter(
-            (entry: any) =>
-              entry.entryName.startsWith('ppt/slides/slide') &&
-              entry.entryName.endsWith('.xml')
-          );
-          totalSlides = slideEntries.length;
+          // PPT/PPTX files must be converted to PDF via LibreOffice first.
+          // Use deck:import-file to convert and register them as a deck.
+          totalSlides = 0;
         }
       } catch (err) {
         console.error(`Error reading file ${filePath}:`, err);
@@ -173,6 +168,15 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
         fileName,
         totalSlides
       };
+    }
+  );
+
+  // Get deck info by ID
+  ipcMain.handle(
+    'deck:get-by-id',
+    async (_event, id: string) => {
+      const deck = await repo.get(id);
+      return deck || null;
     }
   );
 
