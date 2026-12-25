@@ -13,18 +13,20 @@ export function registerCohortIpcHandlers(db: Database.Database): void {
     return repo.get(id);
   });
 
-  ipcMain.handle('cohort:create', async (_event, input: { id: string; name: string; type: string }) => {
+  ipcMain.handle('cohort:create', async (_event, input: { id: string; name: string; type: string; scheduleDate?: string; scheduleTime?: string }) => {
     const existing = await repo.get(input.id);
     if (existing) return existing;
     return repo.create({
       id: input.id,
       name: input.name,
       type: input.type as 'Day' | 'Evening' | 'Weekend',
+      scheduleDate: input.scheduleDate,
+      scheduleTime: input.scheduleTime,
     });
   });
 
-  ipcMain.handle('cohort:update', async (_event, { id, ...updates }: { id: string; name?: string; type?: string }) => {
-    return repo.update(id, updates as { name?: string; type?: 'Day' | 'Evening' | 'Weekend' });
+  ipcMain.handle('cohort:update', async (_event, { id, ...updates }: { id: string; name?: string; type?: string; scheduleDate?: string; scheduleTime?: string }) => {
+    return repo.update(id, updates as { name?: string; type?: 'Day' | 'Evening' | 'Weekend'; scheduleDate?: string; scheduleTime?: string });
   });
 
   ipcMain.handle('cohort:delete', async (_event, id: string) => {

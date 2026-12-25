@@ -5,10 +5,18 @@ export interface ElectronAPI {
     id: string;
     name: string;
     type: string;
+    schedule_date: string | null;
+    schedule_time: string | null;
     created_at: string;
     updated_at: string;
   }>>;
-  createCohort: (id: string, name: string, type: string) => Promise<{
+  createCohort: (
+    id: string,
+    name: string,
+    type: string,
+    scheduleDate?: string,
+    scheduleTime?: string
+  ) => Promise<{
     id: string;
     name: string;
     type: string;
@@ -18,13 +26,17 @@ export interface ElectronAPI {
     id: string;
     name: string;
     type: string;
+    schedule_date: string | null;
+    schedule_time: string | null;
     created_at: string;
     updated_at: string;
   } | null>;
   updateCohort: (
     id: string,
     name?: string,
-    type?: string
+    type?: string,
+    scheduleDate?: string,
+    scheduleTime?: string
   ) => Promise<{ id: string; changes: number }>;
   deleteCohort: (id: string) => Promise<{ id: string; changes: number }>;
   // Progress tracking (Feature #3, Step 3.2)

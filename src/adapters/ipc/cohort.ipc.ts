@@ -10,6 +10,8 @@ export class CohortRepositoryIpc implements CohortRepository {
       id: r.id,
       name: r.name,
       type: r.type as 'Day' | 'Evening' | 'Weekend',
+      scheduleDate: r.schedule_date ?? undefined,
+      scheduleTime: r.schedule_time ?? undefined,
       createdAt: r.created_at,
       updatedAt: r.updated_at,
     }));
@@ -22,24 +24,34 @@ export class CohortRepositoryIpc implements CohortRepository {
       id: row.id,
       name: row.name,
       type: row.type as 'Day' | 'Evening' | 'Weekend',
+      scheduleDate: row.schedule_date ?? undefined,
+      scheduleTime: row.schedule_time ?? undefined,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };
   }
 
   async create(input: CreateCohortInput): Promise<Cohort> {
-    await api.createCohort(input.id, input.name, input.type);
+    await api.createCohort(
+      input.id,
+      input.name,
+      input.type,
+      input.scheduleDate,
+      input.scheduleTime
+    );
     return {
       id: input.id,
       name: input.name,
       type: input.type,
+      scheduleDate: input.scheduleDate,
+      scheduleTime: input.scheduleTime,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
   }
 
   async update(id: string, input: UpdateCohortInput): Promise<Cohort | null> {
-    await api.updateCohort(id, input.name, input.type);
+    await api.updateCohort(id, input.name, input.type, input.scheduleDate, input.scheduleTime);
     return this.get(id);
   }
 

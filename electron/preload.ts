@@ -10,16 +10,24 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Cohort operations (Feature #3)
   listCohorts: (): Promise<unknown[]> =>
     ipcRenderer.invoke('cohort:list'),
-  createCohort: (id: string, name: string, type: string): Promise<unknown> =>
-    ipcRenderer.invoke('cohort:create', { id, name, type }),
+  createCohort: (
+    id: string,
+    name: string,
+    type: string,
+    scheduleDate?: string,
+    scheduleTime?: string
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('cohort:create', { id, name, type, scheduleDate, scheduleTime }),
   getCohort: (cohortId: string): Promise<unknown> =>
     ipcRenderer.invoke('cohort:get', cohortId),
   updateCohort: (
     id: string,
     name?: string,
-    type?: string
+    type?: string,
+    scheduleDate?: string,
+    scheduleTime?: string
   ): Promise<unknown> =>
-    ipcRenderer.invoke('cohort:update', { id, name, type }),
+    ipcRenderer.invoke('cohort:update', { id, name, type, scheduleDate, scheduleTime }),
   deleteCohort: (id: string): Promise<unknown> =>
     ipcRenderer.invoke('cohort:delete', id),
 
