@@ -1,7 +1,30 @@
 import * as pdfjsLib from './pdf.js/pdf.mjs';
 
-const pdfPath = new URLSearchParams(window.location.search).get('filePath');
+const rawPath = new URLSearchParams(window.location.search).get('filePath');
 const deckId = new URLSearchParams(window.location.search).get('deckId');
+
+console.log('[pdf-presenter] Raw filePath from URL:', rawPath);
+
+// Convert a Windows filesystem path to a file:// URL that pdf.js can load.
+// pdf.js expects a URL, not a raw path like "C:\Users\...\file.pdf".
+function toFileUrl(pathStr) {
+  if (!pathStr) return pathStr;
+  // Already a URL?
+  if (pathStr.startsWith('file://') || pathStr.startsWith('http://') || pathStr.startsWith('https://')) {
+    return pathStr;
+  }
+  // Normalize backslashes to forward slashes
+  const normalized = pathStr.replace(/\\/g, '/');
+  // Windows absolute path: "C:/Users/..." -> "file:///C:/Users/..."
+  if (/^[a-zA-Z]:[\/\\]/.test(normalized)) {
+    return 'file:///' + normalized;
+  }
+  // Relative or other: prefix with file://
+  return 'file:///' + normalized;
+}
+
+const pdfPath = toFileUrl(rawPath);
+console.log('[pdf-presenter] Resolved pdf.js URL:', pdfPath);
 const pdfCanvas = document.getElementById('pdf-canvas');
 const currentPageEl = document.getElementById('current-page');
 const totalPagesEl = document.getElementById('total-pages');
@@ -44,16 +67,26 @@ async function renderPage(num) {
 
   const page = await pdfDoc.getPage(num);
 
-  // Render at 2x scale for crisp text on modern displays.
-  // scale: 1 = 72 DPI (blurry on Retina/HD screens).
-  const viewport = page.getViewport({ scale: 2 });
+  const devicePixelRatio = window.devicePixelRatio || 1;
 
-  const scale = Math.min(
-    window.innerWidth / viewport.width,
-    window.innerHeight / viewport.height
+  // Base viewport at 1x to determine the page's natural dimensions (in CSS pixels)
+  const baseViewport = page.getViewport({ scale: 1 });
+
+  // Calculate the scale needed to fit the page within the window (CSS pixels)
+  const fitScale = Math.min(
+    window.innerWidth / baseViewport.width,
+    window.innerHeight / baseViewport.height
   );
-  const scaledViewport = page.getViewport({ scale });
 
+  // Render scale = fit scale * devicePixelRatio for crisp text on high-DPI screens
+  const renderScale = fitScale * devicePixelRatio;
+  const scaledViewport = page.getViewport({ scale: renderScale });
+
+  // CSS display size — fits the page within the window
+  pdfCanvas.style.width = `${baseViewport.width * fitScale}px`;
+  pdfCanvas.style.height = `${baseViewport.height * fitScale}px`;
+
+  // Canvas backing store size — crisp rendering at devicePixelRatio
   pdfCanvas.height = scaledViewport.height;
   pdfCanvas.width = scaledViewport.width;
 

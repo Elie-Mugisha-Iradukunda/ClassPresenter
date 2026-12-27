@@ -108,9 +108,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     id: string,
     name: string,
     totalSlides: number,
-    cohortId: string
+    cohortId: string,
+    filePath?: string,
+    fileType?: string
   ): Promise<unknown> =>
-    ipcRenderer.invoke('deck:get-or-create', { id, name, totalSlides, cohortId }),
+    ipcRenderer.invoke('deck:get-or-create', { id, name, totalSlides, cohortId, filePath, fileType }),
   deckUpdateTotalSlides: (
     id: string,
     totalSlides: number

@@ -189,7 +189,9 @@ export interface ElectronAPI {
     id: string,
     name: string,
     totalSlides: number,
-    cohortId: string
+    cohortId: string,
+    filePath?: string,
+    fileType?: string
   ) => Promise<{
     id: string;
     cohort_id: string;

@@ -9,13 +9,13 @@ export class DeckRepositoryIpc implements DeckRepository {
     if (!row) return null;
     return {
       id: row.id,
-      cohortId: row.cohort_id,
+      cohortId: row.cohortId,
       name: row.name,
-      totalSlides: row.total_slides,
-      filePath: row.file_path,
-      fileType: row.file_type as 'pdf' | null,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
+      totalSlides: row.totalSlides,
+      filePath: row.filePath,
+      fileType: row.fileType as 'pdf' | null,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
     };
   }
 
@@ -23,13 +23,13 @@ export class DeckRepositoryIpc implements DeckRepository {
     const rows = await api.deckListByCohort(cohortId);
     return rows.map((r) => ({
       id: r.id,
-      cohortId: r.cohort_id,
+      cohortId: r.cohortId,
       name: r.name,
-      totalSlides: r.total_slides,
-      filePath: r.file_path,
-      fileType: r.file_type as 'pdf' | null,
-      createdAt: r.created_at,
-      updatedAt: r.updated_at,
+      totalSlides: r.totalSlides,
+      filePath: r.filePath,
+      fileType: r.fileType as 'pdf' | null,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
     }));
   }
 
@@ -38,17 +38,19 @@ export class DeckRepositoryIpc implements DeckRepository {
       input.id,
       input.name,
       input.totalSlides,
-      input.cohortId
+      input.cohortId,
+      input.filePath,
+      input.fileType
     );
     return {
       id: result.id,
-      cohortId: result.cohort_id,
+      cohortId: result.cohortId,
       name: result.name,
-      totalSlides: result.total_slides,
-      filePath: result.file_path,
-      fileType: result.file_type as 'pdf' | null,
-      createdAt: result.created_at,
-      updatedAt: result.updated_at,
+      totalSlides: result.totalSlides,
+      filePath: result.filePath,
+      fileType: result.fileType as 'pdf' | null,
+      createdAt: result.createdAt,
+      updatedAt: result.updatedAt,
     };
   }
 
@@ -65,8 +67,8 @@ export class DeckRepositoryIpc implements DeckRepository {
 
   async delete(id: string): Promise<boolean> {
     const result = await api.deckDelete(id);
-    const changes = (result as { changes?: number })?.changes;
-    return changes != null && changes > 0;
+    // The IPC handler returns a plain boolean (result.changes > 0)
+    return result === true;
   }
 
   async importFile(cohortId: string): Promise<{ success: boolean; cancelled?: boolean; decks?: Deck[] }> {
@@ -76,13 +78,13 @@ export class DeckRepositoryIpc implements DeckRepository {
       success: result.success,
       decks: result.decks?.map((d: any) => ({
         id: d.id,
-        cohortId: d.cohort_id,
+        cohortId: d.cohortId,
         name: d.name,
-        totalSlides: d.total_slides,
-        filePath: d.file_path,
-        fileType: d.file_type as 'pdf' | null,
-        createdAt: d.created_at,
-        updatedAt: d.updated_at,
+        totalSlides: d.totalSlides,
+        filePath: d.filePath,
+        fileType: d.fileType as 'pdf' | null,
+        createdAt: d.createdAt,
+        updatedAt: d.updatedAt,
       })) || []
     };
   }

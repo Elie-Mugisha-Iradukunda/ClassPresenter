@@ -15,6 +15,8 @@ interface ProgressTrackerProps {
 }
 
 export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
+  console.log('[ProgressTracker] Component mounted', { cohortId, deckId });
+
   const [currentSlide, setCurrentSlide] = useState(0);
   const [savedProgress, setSavedProgress] = useState<Progress | null>(null);
   const [isAutoTracking, setIsAutoTracking] = useState(false);
@@ -26,16 +28,22 @@ export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
     pdfOpenPresentation: (filePath: string, deckId: string) => Promise<unknown>;
   };
 
+  console.log('[ProgressTracker] electronAPI available:', !!window.electronAPI);
+  console.log('[ProgressTracker] pdfOpenPresentation available:', !!window.electronAPI?.pdfOpenPresentation);
+
   const loadSavedProgress = useCallback(async () => {
     if (!cohortId || !deckId) return;
     try {
+      console.log('[ProgressTracker] loadSavedProgress: calling progressRepo.get');
       const progress = await progressRepo.get(cohortId, deckId);
+      console.log('[ProgressTracker] loadSavedProgress: got progress:', progress);
       setSavedProgress(progress);
       if (progress) {
         setCurrentSlide(progress.slideNumber);
         setMessage(`Resumed at slide ${progress.slideNumber} (saved ${progress.updatedAt})`);
       }
     } catch (err) {
+      console.error('[ProgressTracker] loadSavedProgress error:', err);
       setMessage('Error loading saved progress: ' + (err as Error).message);
     }
   }, [cohortId, deckId, progressRepo]);
@@ -76,40 +84,65 @@ export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
     [cohortId, deckId, currentSlide, timingRepo]
   );
 
+  // Open the PDF viewer for the current deck — works whether or not tracking is already active.
+  const openPdfForDeck = useCallback(async () => {
+    if (!cohortId || !deckId) return;
+    try {
+      console.log('[ProgressTracker] openPdfForDeck: calling deckRepo.get', deckId);
+      const deck = await deckRepo.get(deckId);
+      console.log('[ProgressTracker] openPdfForDeck: deckRepo.get result:', deck);
+      if (deck && deck.filePath) {
+        console.log('[ProgressTracker] openPdfForDeck: calling pdfOpenPresentation', deck.filePath, deckId);
+        await electronAPI.pdfOpenPresentation(deck.filePath, deckId);
+        console.log('[ProgressTracker] openPdfForDeck: pdfOpenPresentation returned');
+      } else {
+        console.log('[ProgressTracker] openPdfForDeck: no deck or no filePath', deck ? { hasFilePath: !!deck.filePath } : 'no deck');
+        setMessage('This material has no file on disk. Please re-import it using "+ Import PDF".');
+      }
+    } catch (err) {
+      console.error('[ProgressTracker] openPdfForDeck error:', err);
+      setMessage(`Error opening PDF: ${(err as Error).message}`);
+    }
+  }, [cohortId, deckId, deckRepo]);
+
   // Auto-start tracking when component mounts — no manual start, no stop button
   const startTracking = useCallback(async () => {
-    if (!cohortId || !deckId) return;
-    if (isTrackingRef.current) return;
+    console.log('[ProgressTracker] startTracking called', { cohortId, deckId, isTrackingRef: isTrackingRef.current });
+    if (!cohortId || !deckId) {
+      console.log('[ProgressTracker] startTracking: missing cohortId or deckId');
+      return;
+    }
+    if (isTrackingRef.current) {
+      console.log('[ProgressTracker] startTracking: already tracking');
+      return;
+    }
 
     isTrackingRef.current = true;
     setIsAutoTracking(true);
     lastSlideTimeRef.current = Date.now();
     await loadSavedProgress();
     setMessage('Tracking started — slide changes are saved automatically');
-
-    // Open PDF viewer automatically if a file exists for this deck
-    try {
-      const deck = await deckRepo.get(deckId);
-      if (deck && deck.filePath) {
-        await electronAPI.pdfOpenPresentation(deck.filePath, deckId);
-      } else {
-        setMessage('Tracking active. Import a PDF file to present it.');
-      }
-    } catch (err) {
-      setMessage(`Error opening PDF: ${(err as Error).message}`);
-    }
   }, [cohortId, deckId, loadSavedProgress]);
 
-  // Auto-start tracking when cohort/deck is selected
+  // Open the PDF whenever the deck changes, even if tracking is already active.
   useEffect(() => {
-    if (!cohortId || !deckId || isTrackingRef.current) return;
+    if (!cohortId || !deckId) return;
+    openPdfForDeck();
+  }, [cohortId, deckId, openPdfForDeck]);
+
+  // Auto-start tracking when cohort/deck is selected (only on first mount per deck).
+  useEffect(() => {
+    console.log('[ProgressTracker] useEffect: deckId changed', { cohortId, deckId, isTrackingRef: isTrackingRef.current });
+    if (!cohortId || !deckId || isTrackingRef.current) {
+      console.log('[ProgressTracker] useEffect: skipping startTracking (already tracking)');
+      return;
+    }
     startTracking();
   }, [cohortId, deckId, startTracking]);
 
   const goToSlide = async (slide: number) => {
     if (slide < 0) return;
 
-    // Record timing event for the slide we're leaving
     if (isTrackingRef.current && lastSlideTimeRef.current !== null) {
       const now = Date.now();
       const durationMs = now - lastSlideTimeRef.current;
@@ -157,7 +190,6 @@ export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
         goToSlide(0);
         return;
       }
-      // 'End' removed — no total slides known upfront
     };
 
     window.addEventListener('keydown', handleKeyDown);

@@ -10,6 +10,11 @@ function productionIndexUrl(): string {
 }
 
 function isAllowedUrl(url: string, isDev: boolean, devServerUrl: string): boolean {
+  // Always allow our own PDF presenter window (file:// URLs to pdf-presenter.html)
+  if (url.includes('pdf-presenter.html')) {
+    return true;
+  }
+
   if (isDev) {
     try {
       // Development: only pages served by our Vite dev server origin

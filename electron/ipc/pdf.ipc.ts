@@ -76,7 +76,7 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
           webPreferences: {
             contextIsolation: true,
             nodeIntegration: false,
-            preload: path.join(__dirname, 'renderer', 'preload.js')
+            preload: path.join(__dirname, '..', 'renderer', 'preload.js')
           }
         });
 
@@ -95,7 +95,7 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
           console.log('[pdf:open-presentation] Load finished successfully');
         });
 
-        await pdfWindow.loadFile(path.join(__dirname, 'renderer', 'pdf-presenter.html'), {
+        await pdfWindow.loadFile(path.join(__dirname, '..', 'renderer', 'pdf-presenter.html'), {
           query: { filePath, deckId }
         });
 

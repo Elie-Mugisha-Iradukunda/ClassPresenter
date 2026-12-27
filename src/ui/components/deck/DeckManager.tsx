@@ -52,6 +52,21 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
     setMessage(`Opening: ${decks.find((d) => d.id === deckId)?.name}`);
   };
 
+  const deleteDeck = async (deckId: string, deckName: string) => {
+    if (!window.confirm(`Delete "${deckName}"? This cannot be undone.`)) return;
+    try {
+      const success = await deckRepo.delete(deckId);
+      if (success) {
+        setDecks(decks.filter((d) => d.id !== deckId));
+        setMessage(`Deleted "${deckName}"`);
+      } else {
+        setMessage(`Failed to delete "${deckName}"`);
+      }
+    } catch (err) {
+      setMessage(`Error deleting "${deckName}": ${(err as Error).message}`);
+    }
+  };
+
   return (
     <div className="bg-white p-6 rounded-lg shadow mb-8">
       <div className="flex items-center justify-between mb-6">
@@ -96,12 +111,20 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
                   {d.totalSlides > 0 ? d.totalSlides : '—'}
                 </td>
                 <td className="border border-brand-200 px-4 py-2 text-left">
-                  <button
-                    onClick={() => presentDeck(d.id, d.totalSlides)}
-                    className="bg-brand-900 text-white px-4 py-1.5 rounded hover:bg-brand-800 text-sm transition"
-                  >
-                    Present
-                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => presentDeck(d.id, d.totalSlides)}
+                      className="flex-1 bg-brand-900 text-white px-3 py-1.5 rounded hover:bg-brand-800 text-sm transition"
+                    >
+                      Present
+                    </button>
+                    <button
+                      onClick={() => deleteDeck(d.id, d.name)}
+                      className="flex-1 bg-red-600 text-white px-3 py-1.5 rounded hover:bg-red-700 text-sm transition"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
