@@ -109,8 +109,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     name: string,
     totalSlides: number,
     cohortId: string,
-    filePath?: string,
-    fileType?: string
+    filePath?: string | null,
+    fileType?: string | null
   ): Promise<unknown> =>
     ipcRenderer.invoke('deck:get-or-create', { id, name, totalSlides, cohortId, filePath, fileType }),
   deckUpdateTotalSlides: (
@@ -126,4 +126,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('pdf:open-presentation', { filePath, deckId }),
   deckDelete: (id: string): Promise<unknown> =>
     ipcRenderer.invoke('deck:delete', { id }),
+
+  // Window controls (custom title bar / frameless window)
+  windowMinimize: () => ipcRenderer.invoke('window:minimize'),
+  windowMaximize: () => ipcRenderer.invoke('window:maximize'),
+  windowUnmaximize: () => ipcRenderer.invoke('window:unmaximize'),
+  windowIsMaximized: () => ipcRenderer.invoke('window:is-maximized'),
+  windowClose: () => ipcRenderer.invoke('window:close'),
 });

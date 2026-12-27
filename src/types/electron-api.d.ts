@@ -177,30 +177,30 @@ export interface ElectronAPI {
   // Deck operations (Feature #5 - deck metadata)
   deckGet: (id: string) => Promise<{
     id: string;
-    cohort_id: string;
+    cohortId: string;
     name: string;
-    total_slides: number;
-    file_path: string | null;
-    file_type: string | null;
-    created_at: string;
-    updated_at: string;
+    totalSlides: number;
+    filePath: string | null;
+    fileType: string | null;
+    createdAt: string;
+    updatedAt: string;
   } | null>;
   deckGetOrCreate: (
     id: string,
     name: string,
     totalSlides: number,
     cohortId: string,
-    filePath?: string,
-    fileType?: string
+    filePath?: string | null,
+    fileType?: string | null
   ) => Promise<{
     id: string;
-    cohort_id: string;
+    cohortId: string;
     name: string;
-    total_slides: number;
-    file_path: string | null;
-    file_type: string | null;
-    created_at: string;
-    updated_at: string;
+    totalSlides: number;
+    filePath: string | null;
+    fileType: string | null;
+    createdAt: string;
+    updatedAt: string;
   }>;
   deckUpdateTotalSlides: (
     id: string,
@@ -208,30 +208,37 @@ export interface ElectronAPI {
   ) => Promise<unknown>;
   deckListByCohort: (cohortId: string) => Promise<Array<{
     id: string;
-    cohort_id: string;
+    cohortId: string;
     name: string;
-    total_slides: number;
-    file_path: string | null;
-    file_type: string | null;
-    created_at: string;
-    updated_at: string;
+    totalSlides: number;
+    filePath: string | null;
+    fileType: string | null;
+    createdAt: string;
+    updatedAt: string;
   }>>;
   deckImportFile: (cohortId: string) => Promise<{
     success: boolean;
     cancelled?: boolean;
     decks?: Array<{
       id: string;
-      cohort_id: string;
+      cohortId: string;
       name: string;
-      total_slides: number;
-      file_path: string | null;
-      file_type: string | null;
-      created_at: string;
-      updated_at: string;
+      totalSlides: number;
+      filePath: string | null;
+      fileType: string | null;
+      createdAt: string;
+      updatedAt: string;
     }>;
   }>;
   deckDelete: (id: string) => Promise<unknown>;
   pdfOpenPresentation: (filePath: string, deckId: string) => Promise<unknown>;
+
+  // Window controls (custom title bar / frameless window)
+  windowMinimize: () => Promise<unknown>;
+  windowMaximize: () => Promise<unknown>;
+  windowUnmaximize: () => Promise<unknown>;
+  windowIsMaximized: () => Promise<boolean>;
+  windowClose: () => Promise<unknown>;
 }
 
 declare global {
