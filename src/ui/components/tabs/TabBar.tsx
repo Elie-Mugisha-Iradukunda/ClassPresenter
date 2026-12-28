@@ -127,10 +127,11 @@ export function TabBar({
             const isActive = tab.id === activeTabId;
             const tabIsHome = isHomeTab(tab);
             const isFirstHome = tab.id === FIRST_HOME_TAB_ID;
+            const isClosable = !isFirstHome;
             return (
               <div
                 key={tab.id}
-                className="flex items-center gap-2 group relative app-no-drag"
+                className="flex items-center gap-1 relative app-no-drag"
               >
                 <button
                   onClick={() => onTabClick(tab.id)}
@@ -161,6 +162,10 @@ export function TabBar({
                         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                         </svg>
+                      ) : tab.type === 'presentation' ? (
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1.05a17 17 0 010 2.1v1.05a17 17 0 010 2.1v1.05a17 17 0 010 2.1v1.05a17 17 0 010 2.1v1.05" />
+                        </svg>
                       ) : (
                         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -169,19 +174,19 @@ export function TabBar({
                       <span className="truncate max-w-[200px] app-no-drag">{tab.title}</span>
                     </>
                   )}
-                  {!isFirstHome ? (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleTabClose(tab.id);
-                      }}
-                      className="w-5 h-5 rounded-full bg-brand-700 text-brand-400 hover:bg-brand-600 hover:text-white flex items-center justify-center text-xs transition ml-1 app-no-drag"
-                      aria-label={`Close ${tab.title}`}
-                    >
-                      ×
-                    </button>
-                  ) : null}
                 </button>
+                {isClosable && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleTabClose(tab.id);
+                    }}
+                    className="w-5 h-5 rounded-full bg-brand-700 text-brand-400 hover:bg-brand-600 hover:text-white flex items-center justify-center text-xs transition ml-1 app-no-drag"
+                    aria-label={`Close ${tab.title}`}
+                  >
+                    ×
+                  </button>
+                )}
               </div>
             );
           })}

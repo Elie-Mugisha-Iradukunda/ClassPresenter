@@ -24,9 +24,10 @@ export function CohortRegistry() {
     setSelectedCohortId(cohortId);
   };
 
-  const handleSelectDeck = (deckId: string, deckTotalSlides: number) => {
+  const handlePresentDeck = (deckId: string) => {
+    // This is handled by MainContent via onPresent prop
+    // The deck will be opened in a presentation tab
     setSelectedDeckId(deckId);
-    setTotalSlides(deckTotalSlides);
   };
 
   return (
@@ -44,7 +45,7 @@ export function CohortRegistry() {
           <>
             <DeckManager
               cohortId={selectedCohortId}
-              onSelectDeck={handleSelectDeck}
+              onPresent={handlePresentDeck}
             />
 
             {selectedDeckId && (
@@ -57,7 +58,6 @@ export function CohortRegistry() {
                   cohortId={selectedCohortId}
                   onResume={(deckId, slideNumber) => {
                     setSelectedDeckId(deckId);
-                    // Don't overwrite totalSlides — ProgressTracker no longer needs it.
                     setTotalSlides(0);
                   }}
                 />

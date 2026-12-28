@@ -15,9 +15,10 @@ const cohortRepo = new CohortRepositoryIpc();
 interface CohortTabProps {
   cohortId: string;
   onClose: () => void;
+  onPresent: (deckId: string) => void;
 }
 
-export function CohortTab({ cohortId, onClose }: CohortTabProps) {
+export function CohortTab({ cohortId, onClose, onPresent }: CohortTabProps) {
   const [cohort, setCohort] = useState<Cohort | null>(null);
   const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
   const [totalSlides, setTotalSlides] = useState(0);
@@ -48,6 +49,10 @@ export function CohortTab({ cohortId, onClose }: CohortTabProps) {
     setSelectedDeckId(deckId);
     setTotalSlides(deckTotalSlides);
   }, []);
+
+  const handlePresentDeck = useCallback((deckId: string) => {
+    onPresent(deckId);
+  }, [onPresent]);
 
   const handleResume = useCallback((deckId: string, slideNumber: number) => {
     setSelectedDeckId(deckId);
@@ -109,7 +114,7 @@ export function CohortTab({ cohortId, onClose }: CohortTabProps) {
             <h3 className="text-lg font-semibold text-brand-900 mb-4">Course Materials</h3>
             <DeckManager
               cohortId={cohortId}
-              onSelectDeck={handleSelectDeck}
+              onPresent={handlePresentDeck}
             />
           </div>
         ) : (
@@ -118,7 +123,7 @@ export function CohortTab({ cohortId, onClose }: CohortTabProps) {
               <div className="lg:col-span-2 space-y-6">
                 <DeckManager
                   cohortId={cohortId}
-                  onSelectDeck={handleSelectDeck}
+                  onPresent={handlePresentDeck}
                 />
                 <ProgressTracker
                   cohortId={cohortId}

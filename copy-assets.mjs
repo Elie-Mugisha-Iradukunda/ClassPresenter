@@ -11,6 +11,8 @@ mkdirSync(dst, { recursive: true });
 copyFileSync(join(src, 'pdf-presenter.html'), join(dst, 'pdf-presenter.html'));
 // Copy JS
 copyFileSync(join(src, 'pdf-presenter.js'), join(dst, 'pdf-presenter.js'));
+// Copy pdf.worker.js
+copyFileSync(join(src, 'pdf.worker.js'), join(dst, 'pdf.worker.js'));
 
 // Copy pdf.js directory (pdf.mjs + pdf.worker.mjs)
 const pdfJsSrc = join(src, 'pdf.js');

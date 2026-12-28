@@ -6,11 +6,11 @@ const deckRepo = new DeckRepositoryIpc();
 
 interface DeckManagerProps {
   cohortId: string;
-  onSelectDeck: (deckId: string, totalSlides: number) => void;
+  onPresent: (deckId: string) => void;
   onDeckAdded?: (deck: Deck) => void;
 }
 
-export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManagerProps) {
+export function DeckManager({ cohortId, onPresent, onDeckAdded }: DeckManagerProps) {
   const [decks, setDecks] = useState<Deck[]>([]);
   const [message, setMessage] = useState('');
   const [importing, setImporting] = useState(false);
@@ -47,9 +47,9 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
     }
   };
 
-  const presentDeck = (deckId: string, totalSlides: number) => {
-    onSelectDeck(deckId, totalSlides);
-    setMessage(`Opening: ${decks.find((d) => d.id === deckId)?.name}`);
+  const presentDeck = (deckId: string) => {
+    onPresent(deckId);
+    setMessage(`Opening presentation: ${decks.find((d) => d.id === deckId)?.name}`);
   };
 
   const deleteDeck = async (deckId: string, deckName: string) => {
@@ -73,7 +73,7 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
         <div>
           <h2 className="text-xl font-semibold text-brand-900">Course Materials</h2>
           <p className="text-sm text-brand-600">
-            Upload PDF files for this cohort. Click Present to start.
+            Upload PDF files for this cohort. Click Present to open in a presentation tab.
           </p>
         </div>
         <button
@@ -113,7 +113,7 @@ export function DeckManager({ cohortId, onSelectDeck, onDeckAdded }: DeckManager
                 <td className="border border-brand-200 px-4 py-2 text-left">
                   <div className="flex gap-2">
                     <button
-                      onClick={() => presentDeck(d.id, d.totalSlides)}
+                      onClick={() => presentDeck(d.id)}
                       className="flex-1 bg-brand-900 text-white px-3 py-1.5 rounded hover:bg-brand-800 text-sm transition"
                     >
                       Present

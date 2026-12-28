@@ -1,14 +1,17 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { TabBar } from '../ui/components/tabs/TabBar';
 import { HomeTab } from '../ui/components/tabs/HomeTab';
 import { CohortTab } from '../ui/components/tabs/CohortTab';
 import { CohortFormTab } from '../ui/components/tabs/CohortFormTab';
 import { CohortsListTab } from '../ui/components/tabs/CohortsListTab';
+import { PresentationTab } from '../ui/components/tabs/PresentationTab';
 import type { Tab, TabType } from '../ui/components/tabs/tab-types';
 import { generateTabId, defaultTabTitle } from '../ui/components/tabs/tab-types';
 import { CohortRepositoryIpc } from '../adapters/ipc/cohort.ipc';
+import { DeckRepositoryIpc } from '../adapters/ipc/deck.ipc';
 
 const cohortRepo = new CohortRepositoryIpc();
+const deckRepo = new DeckRepositoryIpc();
 
 const HOME_TAB_ID = 'home-1';
 
@@ -99,6 +102,37 @@ export function MainContent() {
     setActiveTabId(generateTabId('deck'));
   };
 
+  const handleOpenPresentation = useCallback(async (deckId: string) => {
+    console.log('[MainContent] handleOpenPresentation called with deckId:', deckId);
+    try {
+      const d = await deckRepo.get(deckId);
+      console.log('[MainContent] deckRepo.get result:', d);
+      if (d) {
+        addTab('presentation', undefined, deckId);
+        setActiveTabId(generateTabId('presentation', undefined, deckId));
+        // Update the tab title with the actual deck name
+        setTabs((prev) =>
+          prev.map((t) =>
+            t.id === generateTabId('presentation', undefined, deckId)
+              ? { ...t, title: d.name }
+              : t
+          )
+        );
+      } else {
+        console.error('[MainContent] Deck not found:', deckId);
+      }
+    } catch (err) {
+      console.error('[MainContent] Error loading deck for presentation:', err);
+    }
+  }, [deckRepo, addTab]);
+
+  const handleOpenFullscreenWindow = useCallback(async (deckId: string, deckName: string, filePath: string) => {
+    const electronAPI = window.electronAPI as unknown as {
+      pdfOpenPresentation: (filePath: string, deckId: string) => Promise<unknown>;
+    };
+    await electronAPI.pdfOpenPresentation(filePath, deckId);
+  }, []);
+
   const handleOpenAssignments = () => {
     alert('Please open a cohort first, then use the Assignments card inside that cohort tab.');
   };
@@ -113,6 +147,62 @@ export function MainContent() {
 
   const activeTab = tabs.find((t) => t.id === activeTabId);
 
+  const renderTabContent = () => {
+    if (!activeTab) {
+      return <div className="flex-1 flex items-center justify-center text-brand-500">No active tab</div>;
+    }
+    switch (activeTab.type) {
+      case 'home':
+        return (
+          <HomeTab
+            onOpenCohortsTab={handleOpenCohortsTab}
+            onOpenStandalonePresenter={handleOpenStandalonePresenter}
+            onOpenAssignments={handleOpenAssignments}
+            onOpenSchedule={handleOpenSchedule}
+            onOpenPace={handleOpenPace}
+          />
+        );
+      case 'cohorts':
+        return (
+          <CohortsListTab
+            onOpenCohortTab={handleOpenCohortTab}
+            onOpenCohortForm={handleOpenCohortForm}
+          />
+        );
+      case 'cohort-form':
+        return <CohortFormTab onCohortCreated={handleCohortCreated} />;
+      case 'cohort':
+        if (!activeTab.cohortId) {
+          return <div className="flex-1 flex items-center justify-center text-brand-500">Invalid cohort tab</div>;
+        }
+        return (
+          <CohortTab
+            cohortId={activeTab.cohortId}
+            onClose={() => closeTab(activeTab.id)}
+            onPresent={handleOpenPresentation}
+          />
+        );
+      case 'presentation':
+        if (!activeTab.deckId) {
+          return <div className="flex-1 flex items-center justify-center text-brand-500">Invalid presentation tab</div>;
+        }
+        return (
+          <PresentationTab
+            deckId={activeTab.deckId}
+            deckName={activeTab.title}
+            onClose={() => closeTab(activeTab.id)}
+            onEnterFullscreen={handleOpenFullscreenWindow}
+          />
+        );
+      default:
+        return (
+          <div className="flex-1 flex items-center justify-center text-brand-500">
+            Tab content not available for type: {activeTab.type}
+          </div>
+        );
+    }
+  };
+
   return (
     <div className="min-h-screen bg-brand-50 flex flex-col pt-12">
       {/* Tab bar */}
@@ -126,33 +216,7 @@ export function MainContent() {
 
       {/* Tab content */}
       <div className="flex-1 overflow-hidden flex flex-col">
-        {activeTab && activeTab.type === 'home' ? (
-          <HomeTab
-            onOpenCohortsTab={handleOpenCohortsTab}
-            onOpenStandalonePresenter={handleOpenStandalonePresenter}
-            onOpenAssignments={handleOpenAssignments}
-            onOpenSchedule={handleOpenSchedule}
-            onOpenPace={handleOpenPace}
-          />
-        ) : activeTab && activeTab.type === 'cohorts' ? (
-          <CohortsListTab
-            onOpenCohortTab={handleOpenCohortTab}
-            onOpenCohortForm={handleOpenCohortForm}
-          />
-        ) : activeTab && activeTab.type === 'cohort-form' ? (
-          <CohortFormTab
-            onCohortCreated={handleCohortCreated}
-          />
-        ) : activeTab && activeTab.type === 'cohort' && activeTab.cohortId ? (
-          <CohortTab
-            cohortId={activeTab.cohortId}
-            onClose={() => closeTab(activeTab.id)}
-          />
-        ) : (
-          <div className="flex-1 flex items-center justify-center text-brand-500">
-            Tab content not available
-          </div>
-        )}
+        {renderTabContent()}
       </div>
     </div>
   );

@@ -5,7 +5,8 @@ import tailwindcss from '@tailwindcss/vite';
 // Dev allows Vite's inline HMR preamble + websocket; production stays strict.
 const DEV_CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' blob: https:",
+  "worker-src blob: https://unpkg.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
@@ -14,7 +15,8 @@ const DEV_CSP = [
 
 const PROD_CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' blob:",
+  "worker-src blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
@@ -54,5 +56,8 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+  },
+  optimizeDeps: {
+    exclude: ['pdf.js'],
   },
 });
