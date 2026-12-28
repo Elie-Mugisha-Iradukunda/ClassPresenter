@@ -88,4 +88,34 @@ export class DeckRepositoryIpc implements DeckRepository {
       })) || []
     };
   }
+
+  async importFiles(
+    cohortId: string,
+    filePaths: string[]
+  ): Promise<{ success: boolean; decks?: Deck[] }> {
+    const result = await api.deckImportFiles(cohortId, filePaths);
+    return {
+      success: result.success,
+      decks: result.decks?.map((d: any) => ({
+        id: d.id,
+        cohortId: d.cohortId,
+        name: d.name,
+        totalSlides: d.totalSlides,
+        filePath: d.filePath,
+        fileType: d.fileType as 'pdf' | null,
+        createdAt: d.createdAt,
+        updatedAt: d.updatedAt,
+      })) || []
+    };
+  }
+
+  async selectFiles(): Promise<{ success: boolean; cancelled?: boolean; filePaths?: string[]; fileNames?: string[] }> {
+    const result = await api.deckSelectFiles();
+    if (result.cancelled) return { success: false, cancelled: true };
+    return {
+      success: result.success,
+      filePaths: result.filePaths || [],
+      fileNames: result.fileNames || [],
+    };
+  }
 }

@@ -233,6 +233,29 @@ export interface ElectronAPI {
   deckDelete: (id: string) => Promise<unknown>;
   pdfOpenPresentation: (filePath: string, deckId: string) => Promise<unknown>;
 
+  // Import multiple files for a cohort (no dialog)
+  deckImportFiles: (cohortId: string, filePaths: string[]) => Promise<{
+    success: boolean;
+    decks?: Array<{
+      id: string;
+      cohortId: string;
+      name: string;
+      totalSlides: number;
+      filePath: string | null;
+      fileType: string | null;
+      createdAt: string;
+      updatedAt: string;
+    }>;
+  }>;
+
+  // Select multiple files via dialog (returns paths)
+  deckSelectFiles: () => Promise<{
+    success: boolean;
+    cancelled?: boolean;
+    filePaths?: string[];
+    fileNames?: string[];
+  }>;
+
   // Window controls (custom title bar / frameless window)
   windowMinimize: () => Promise<unknown>;
   windowMaximize: () => Promise<unknown>;

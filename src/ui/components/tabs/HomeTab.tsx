@@ -1,10 +1,9 @@
-import React, { useState, useCallback } from 'react';
+import React, { useCallback } from 'react';
 import type { Tab } from './tab-types';
 import type { TabType } from './tab-types';
 
 interface HomeTabProps {
-  onOpenCohortTab: (cohortId: string, cohortName: string) => void;
-  onCreateCohort: () => void;
+  onOpenCohortsTab: () => void;
   onOpenStandalonePresenter: () => void;
   onOpenAssignments: (cohortId?: string) => void;
   onOpenSchedule: (cohortId?: string) => void;
@@ -39,8 +38,7 @@ function Card({ title, subtitle, icon, color, onClick }: CardProps) {
 }
 
 export function HomeTab({
-  onOpenCohortTab,
-  onCreateCohort,
+  onOpenCohortsTab,
   onOpenStandalonePresenter,
   onOpenAssignments,
   onOpenSchedule,
@@ -60,32 +58,17 @@ export function HomeTab({
           {/* Card 1: Cohorts */}
           <Card
             title="Cohorts"
-            subtitle="Manage Day, Evening, and Weekend classes. Track where each cohort stopped and resume in one click."
+            subtitle="View all your teaching cohorts. Track where each cohort stopped and resume in one click."
             icon={
               <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 008 0z" />
               </svg>
             }
             color="brand"
-            onClick={() => {
-              onOpenCohortTab('day-cohort', 'Day Cohort');
-            }}
+            onClick={onOpenCohortsTab}
           />
 
-          {/* Card 2: Create Cohort */}
-          <Card
-            title="New Cohort"
-            subtitle="Create a new teaching cohort (Day, Evening, or Weekend) to start tracking progress."
-            icon={
-              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-              </svg>
-            }
-            color="accent"
-            onClick={onCreateCohort}
-          />
-
-          {/* Card 3: Standalone Presenter */}
+          {/* Card 2: Standalone Presenter */}
           <Card
             title="Present Document"
             subtitle="Open any PDF and present it fullscreen without tying it to a cohort. No tracking recorded."
@@ -98,7 +81,7 @@ export function HomeTab({
             onClick={onOpenStandalonePresenter}
           />
 
-          {/* Card 4: Assignments */}
+          {/* Card 3: Assignments */}
           <Card
             title="Assignments"
             subtitle="Create and manage per-cohort assignments with release and due dates."
@@ -111,7 +94,7 @@ export function HomeTab({
             onClick={() => onOpenAssignments()}
           />
 
-          {/* Card 5: Schedule */}
+          {/* Card 4: Schedule */}
           <Card
             title="Schedule"
             subtitle="Set up your teaching schedule — days, start and end times per cohort."
@@ -124,7 +107,7 @@ export function HomeTab({
             onClick={() => onOpenSchedule()}
           />
 
-          {/* Card 6: Pace Estimator */}
+          {/* Card 5: Pace Estimator */}
           <Card
             title="Pace & Completion"
             subtitle="Estimate when your cohort will finish based on your actual slide timing."

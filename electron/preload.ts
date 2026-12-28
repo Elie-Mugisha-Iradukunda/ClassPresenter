@@ -127,6 +127,17 @@ contextBridge.exposeInMainWorld('electronAPI', {
   deckDelete: (id: string): Promise<unknown> =>
     ipcRenderer.invoke('deck:delete', { id }),
 
+  // Import multiple files for a cohort (no dialog)
+  deckImportFiles: (
+    cohortId: string,
+    filePaths: string[]
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('deck:import-files', { cohortId, filePaths }),
+
+  // Select multiple files via dialog (returns paths)
+  deckSelectFiles: (): Promise<unknown> =>
+    ipcRenderer.invoke('deck:select-files'),
+
   // Window controls (custom title bar / frameless window)
   windowMinimize: () => ipcRenderer.invoke('window:minimize'),
   windowMaximize: () => ipcRenderer.invoke('window:maximize'),

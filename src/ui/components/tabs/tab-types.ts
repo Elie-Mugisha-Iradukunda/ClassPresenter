@@ -1,4 +1,4 @@
-export type TabType = 'home' | 'cohort' | 'deck' | 'assignments' | 'schedule' | 'pace';
+export type TabType = 'home' | 'cohorts' | 'cohort' | 'cohort-form' | 'deck' | 'assignments' | 'schedule' | 'pace';
 
 export interface Tab {
   id: string;
@@ -26,7 +26,9 @@ export function generateTabId(type: TabType, cohortId?: string, deckId?: string)
 export function defaultTabTitle(type: TabType): string {
   switch (type) {
     case 'home': return 'Home';
+    case 'cohorts': return 'Cohorts';
     case 'cohort': return 'Cohort';
+    case 'cohort-form': return 'New Cohort';
     case 'deck': return 'Deck';
     case 'assignments': return 'Assignments';
     case 'schedule': return 'Schedule';
