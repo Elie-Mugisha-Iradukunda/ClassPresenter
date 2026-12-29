@@ -13,10 +13,6 @@ export function SavedPositions({ cohortId, onResume }: SavedPositionsProps) {
   const [positions, setPositions] = useState<Progress[]>([]);
   const [message, setMessage] = useState('');
 
-  useEffect(() => {
-    loadPositions();
-  }, [cohortId]);
-
   const loadPositions = useCallback(async () => {
     if (!cohortId) return;
     try {
@@ -25,7 +21,20 @@ export function SavedPositions({ cohortId, onResume }: SavedPositionsProps) {
     } catch (err) {
       setMessage('Error loading saved positions: ' + (err as Error).message);
     }
-  }, [cohortId, progressRepo]);
+  }, [cohortId]);
+
+  useEffect(() => {
+    loadPositions();
+  }, [loadPositions]);
+
+  useEffect(() => {
+    if (!window.electronAPI?.onPdfSlideChanged) return;
+    return window.electronAPI.onPdfSlideChanged((payload) => {
+      if (payload.cohortId === cohortId) {
+        loadPositions();
+      }
+    });
+  }, [cohortId, loadPositions]);
 
   const resumePosition = async (deckId: string, slideNumber: number) => {
     onResume(deckId, slideNumber);

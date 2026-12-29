@@ -6,11 +6,19 @@ const deckRepo = new DeckRepositoryIpc();
 
 interface DeckManagerProps {
   cohortId: string;
+  selectedDeckId?: string | null;
+  onSelectDeck?: (deckId: string, totalSlides: number) => void;
   onPresent: (deckId: string) => void;
   onDeckAdded?: (deck: Deck) => void;
 }
 
-export function DeckManager({ cohortId, onPresent, onDeckAdded }: DeckManagerProps) {
+export function DeckManager({
+  cohortId,
+  selectedDeckId,
+  onSelectDeck,
+  onPresent,
+  onDeckAdded,
+}: DeckManagerProps) {
   const [decks, setDecks] = useState<Deck[]>([]);
   const [message, setMessage] = useState('');
   const [importing, setImporting] = useState(false);
@@ -23,10 +31,13 @@ export function DeckManager({ cohortId, onPresent, onDeckAdded }: DeckManagerPro
     try {
       const cohortDecks = await deckRepo.listByCohort(cohortId);
       setDecks(cohortDecks);
+      if (cohortDecks.length > 0 && !selectedDeckId && onSelectDeck) {
+        onSelectDeck(cohortDecks[0].id, cohortDecks[0].totalSlides);
+      }
     } catch (err) {
       setMessage('Error loading course materials: ' + (err as Error).message);
     }
-  }, [cohortId, deckRepo]);
+  }, [cohortId, selectedDeckId, onSelectDeck]);
 
   const importFile = async () => {
     setImporting(true);
@@ -102,8 +113,10 @@ export function DeckManager({ cohortId, onPresent, onDeckAdded }: DeckManagerPro
             </tr>
           </thead>
           <tbody>
-            {decks.map((d) => (
-              <tr key={d.id} className="hover:bg-brand-50">
+            {decks.map((d) => {
+              const isSelected = selectedDeckId === d.id;
+              return (
+              <tr key={d.id} className={isSelected ? 'bg-accent-100/50' : 'hover:bg-brand-50'}>
                 <td className="border border-brand-200 px-4 py-2 font-medium text-brand-900">
                   {d.name}
                 </td>
@@ -112,6 +125,18 @@ export function DeckManager({ cohortId, onPresent, onDeckAdded }: DeckManagerPro
                 </td>
                 <td className="border border-brand-200 px-4 py-2 text-left">
                   <div className="flex gap-2">
+                    {onSelectDeck && (
+                      <button
+                        onClick={() => onSelectDeck(d.id, d.totalSlides)}
+                        className={`px-3 py-1.5 rounded text-sm transition ${
+                          isSelected
+                            ? 'bg-accent-600 text-white'
+                            : 'bg-brand-100 text-brand-900 hover:bg-brand-200'
+                        }`}
+                      >
+                        {isSelected ? 'Selected' : 'Track'}
+                      </button>
+                    )}
                     <button
                       onClick={() => presentDeck(d.id)}
                       className="flex-1 bg-brand-900 text-white px-3 py-1.5 rounded hover:bg-brand-800 text-sm transition"
@@ -127,7 +152,8 @@ export function DeckManager({ cohortId, onPresent, onDeckAdded }: DeckManagerPro
                   </div>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       )}

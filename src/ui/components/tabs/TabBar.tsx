@@ -24,53 +24,36 @@ export function TabBar({
 }: TabBarProps) {
   const tabListRef = useRef<HTMLDivElement>(null);
   const [isMaximized, setIsMaximized] = useState(false);
-  const [isCtrlPressed, setIsCtrlPressed] = useState(false);
 
-  const electronAPI = window.electronAPI as unknown as {
-    windowMinimize: () => Promise<unknown>;
-    windowMaximize: () => Promise<unknown>;
-    windowUnmaximize: () => Promise<unknown>;
-    windowIsMaximized: () => Promise<boolean>;
-    windowClose: () => Promise<unknown>;
-  };
+  const electronAPI = window.electronAPI;
 
   useEffect(() => {
     electronAPI.windowIsMaximized().then((max) => setIsMaximized(!!max));
-  }, []);
+  }, [electronAPI]);
 
-  // Ctrl+Tab keyboard navigation
+  const cycleTabs = useCallback(
+    (direction: 1 | -1) => {
+      if (tabs.length === 0) return;
+
+      const currentIndex = tabs.findIndex((t) => t.id === activeTabId);
+      const nextIndex = (currentIndex + direction + tabs.length) % tabs.length;
+      onTabClick(tabs[nextIndex].id);
+    },
+    [tabs, activeTabId, onTabClick]
+  );
+
+  // Ctrl+Tab / Ctrl+Shift+Tab keyboard navigation
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Control') {
-        setIsCtrlPressed(true);
-      }
-      if ((event.key === 'Tab' || event.key === 'tab') && isCtrlPressed) {
+      if (event.ctrlKey && event.key === 'Tab') {
         event.preventDefault();
-        cycleTabs(1);
-      }
-    };
-
-    const handleKeyUp = (event: KeyboardEvent) => {
-      if (event.key === 'Control') {
-        setIsCtrlPressed(false);
+        cycleTabs(event.shiftKey ? -1 : 1);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
-  }, [isCtrlPressed]);
-
-  const cycleTabs = (direction: 1 | -1) => {
-    if (tabs.length === 0) return;
-
-    const currentIndex = tabs.findIndex((t) => t.id === activeTabId);
-    const nextIndex = (currentIndex + direction + tabs.length) % tabs.length;
-    onTabClick(tabs[nextIndex].id);
-  };
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [cycleTabs]);
 
   const handleScrollLeft = () => {
     if (tabListRef.current) {

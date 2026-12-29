@@ -10,9 +10,10 @@ type DaySession = 'morning' | 'afternoon' | 'all-day';
 
 interface CohortFormTabProps {
   onCohortCreated: (cohortId: string, cohortName: string) => void;
+  onCancel: () => void;
 }
 
-export function CohortFormTab({ onCohortCreated }: CohortFormTabProps) {
+export function CohortFormTab({ onCohortCreated, onCancel }: CohortFormTabProps) {
   const [name, setName] = useState('');
   const [sessionType, setSessionType] = useState<SessionType>('Day');
   const [daySession, setDaySession] = useState<DaySession>('morning');
@@ -48,11 +49,20 @@ export function CohortFormTab({ onCohortCreated }: CohortFormTabProps) {
     setMessage('');
 
     try {
-      const id = name
+      const baseId = name
         .toLowerCase()
         .trim()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '') || 'cohort';
+
+      const existing = await cohortRepo.list();
+      const existingIds = new Set(existing.map((c) => c.id));
+      let id = baseId;
+      let counter = 1;
+      while (existingIds.has(id)) {
+        id = `${baseId}-${counter}`;
+        counter += 1;
+      }
 
       const scheduleDate = sessionType === 'Day' ? daySession : undefined;
       const scheduleTime = sessionType === 'Evening' || sessionType === 'Weekend' ? startTime : undefined;
@@ -63,6 +73,7 @@ export function CohortFormTab({ onCohortCreated }: CohortFormTabProps) {
         type: sessionType,
         scheduleDate,
         scheduleTime,
+        room: room.trim() || undefined,
       });
 
       // Upload selected files after cohort is created
@@ -85,9 +96,7 @@ export function CohortFormTab({ onCohortCreated }: CohortFormTabProps) {
         <div className="flex items-center gap-3 mb-8">
           <button
             type="button"
-            onClick={() => {
-              // Go back to home tab
-            }}
+            onClick={onCancel}
             className="text-brand-600 hover:text-brand-900 hover:underline flex items-center gap-2 text-sm font-medium"
           >
             ← Back to Home

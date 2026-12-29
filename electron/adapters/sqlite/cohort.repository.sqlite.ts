@@ -2,46 +2,40 @@ import Database from 'better-sqlite3';
 import type { CohortRepository } from '../../../src/domain/cohorts/cohort.repository';
 import type { Cohort, CreateCohortInput, UpdateCohortInput } from '../../../src/domain/cohorts/cohort.entity';
 
+interface CohortRow {
+  id: string;
+  name: string;
+  type: string;
+  schedule_date: string | null;
+  schedule_time: string | null;
+  room: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export class CohortRepositorySqlite implements CohortRepository {
   constructor(private readonly db: Database.Database) {}
 
   list(): Promise<Cohort[]> {
     const rows = this.db
       .prepare('SELECT * FROM cohorts ORDER BY name')
-      .all() as Array<{
-        id: string;
-        name: string;
-        type: string;
-        schedule_date: string | null;
-        schedule_time: string | null;
-        created_at: string;
-        updated_at: string;
-      }>;
+      .all() as CohortRow[];
     return Promise.resolve(rows.map(this.mapRow));
   }
 
   get(id: string): Promise<Cohort | null> {
     const row = this.db
       .prepare('SELECT * FROM cohorts WHERE id = ?')
-      .get(id) as
-      | {
-          id: string;
-          name: string;
-          type: string;
-          schedule_date: string | null;
-          schedule_time: string | null;
-          created_at: string;
-          updated_at: string;
-        }
-      | undefined;
+      .get(id) as CohortRow | undefined;
     return Promise.resolve(row ? this.mapRow(row) : null);
   }
 
   create(input: CreateCohortInput): Promise<Cohort> {
     const now = new Date().toISOString();
+    const room = input.room?.trim() || null;
     this.db
       .prepare(
-        'INSERT INTO cohorts (id, name, type, schedule_date, schedule_time, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO cohorts (id, name, type, schedule_date, schedule_time, room, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
       )
       .run(
         input.id,
@@ -49,6 +43,7 @@ export class CohortRepositorySqlite implements CohortRepository {
         input.type,
         input.scheduleDate ?? null,
         input.scheduleTime ?? null,
+        room,
         now,
         now
       );
@@ -58,6 +53,7 @@ export class CohortRepositorySqlite implements CohortRepository {
       type: input.type,
       scheduleDate: input.scheduleDate ?? undefined,
       scheduleTime: input.scheduleTime ?? undefined,
+      room: room ?? undefined,
       createdAt: now,
       updatedAt: now,
     });
@@ -88,6 +84,10 @@ export class CohortRepositorySqlite implements CohortRepository {
         updates.push('schedule_time = ?');
         values.push(input.scheduleTime);
       }
+      if (input.room !== undefined) {
+        updates.push('room = ?');
+        values.push(input.room?.trim() || null);
+      }
       updates.push('updated_at = ?');
       values.push(now);
       values.push(id);
@@ -106,6 +106,9 @@ export class CohortRepositorySqlite implements CohortRepository {
         ...(input.scheduleTime !== undefined && {
           scheduleTime: input.scheduleTime,
         }),
+        ...(input.room !== undefined && {
+          room: input.room?.trim() || undefined,
+        }),
         updatedAt: now,
       });
     });
@@ -116,21 +119,14 @@ export class CohortRepositorySqlite implements CohortRepository {
     return Promise.resolve(result.changes > 0);
   }
 
-  private mapRow(row: {
-    id: string;
-    name: string;
-    type: string;
-    schedule_date: string | null;
-    schedule_time: string | null;
-    created_at: string;
-    updated_at: string;
-  }): Cohort {
+  private mapRow(row: CohortRow): Cohort {
     return {
       id: row.id,
       name: row.name,
       type: row.type as Cohort['type'],
       scheduleDate: row.schedule_date ?? undefined,
       scheduleTime: row.schedule_time ?? undefined,
+      room: row.room ?? undefined,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };

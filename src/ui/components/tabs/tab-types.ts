@@ -6,6 +6,7 @@ export interface Tab {
   type: TabType;
   cohortId?: string;
   deckId?: string;
+  filePath?: string; // Used for standalone PDF presentations not tied to a cohort
   pinned?: boolean;
   closable: boolean;
 }

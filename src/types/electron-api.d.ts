@@ -1,146 +1,88 @@
+import type { Cohort, CohortType } from '../domain/cohorts/cohort.entity';
+import type { Progress } from '../domain/progress/progress.entity';
+import type { Assignment } from '../domain/assignments/assignment.entity';
+import type { DayOfWeek, Schedule } from '../domain/schedules/schedule.entity';
+import type { Reminder } from '../domain/reminders/reminder.entity';
+import type { PaceEstimate, TimingEvent } from '../domain/timing/timing-event.entity';
+import type { Deck } from '../domain/decks/deck.entity';
+
+export interface PdfSlideChangedPayload {
+  cohortId: string | null;
+  deckId: string;
+  slideNumber: number;
+}
+
 export interface ElectronAPI {
   getAppVersion: () => string;
   invoke: (channel: string, ...args: unknown[]) => Promise<unknown>;
-  listCohorts: () => Promise<Array<{
-    id: string;
-    name: string;
-    type: string;
-    schedule_date: string | null;
-    schedule_time: string | null;
-    created_at: string;
-    updated_at: string;
-  }>>;
+
+  // Cohort operations
+  listCohorts: () => Promise<Cohort[]>;
   createCohort: (
     id: string,
     name: string,
-    type: string,
+    type: CohortType,
     scheduleDate?: string,
-    scheduleTime?: string
-  ) => Promise<{
-    id: string;
-    name: string;
-    type: string;
-    changes: number;
-  }>;
-  getCohort: (cohortId: string) => Promise<{
-    id: string;
-    name: string;
-    type: string;
-    schedule_date: string | null;
-    schedule_time: string | null;
-    created_at: string;
-    updated_at: string;
-  } | null>;
+    scheduleTime?: string,
+    room?: string
+  ) => Promise<Cohort>;
+  getCohort: (cohortId: string) => Promise<Cohort | null>;
   updateCohort: (
     id: string,
     name?: string,
-    type?: string,
+    type?: CohortType,
     scheduleDate?: string,
-    scheduleTime?: string
-  ) => Promise<{ id: string; changes: number }>;
-  deleteCohort: (id: string) => Promise<{ id: string; changes: number }>;
-  // Progress tracking (Feature #3, Step 3.2)
-  recordProgress: (cohortId: string, deckId: string, slideNumber: number) => Promise<unknown>;
-  getProgress: (cohortId: string, deckId: string) => Promise<{
-    id: string;
-    cohort_id: string;
-    deck_id: string;
-    slide_number: number;
-    updated_at: string;
-  } | null>;
-  listProgressForCohort: (cohortId: string) => Promise<Array<{
-    id: string;
-    cohort_id: string;
-    deck_id: string;
-    slide_number: number;
-    updated_at: string;
-  }>>;
-  // Assignment operations (Feature #4, Step 4.1)
-  listAssignments: (cohortId: string) => Promise<Array<{
-    id: string;
-    cohort_id: string;
-    title: string;
-    description: string | null;
-    release_date: string | null;
-    due_date: string | null;
-    created_at: string;
-    updated_at: string;
-  }>>;
-  getAssignment: (id: string) => Promise<{
-    id: string;
-    cohort_id: string;
-    title: string;
-    description: string | null;
-    release_date: string | null;
-    due_date: string | null;
-    created_at: string;
-    updated_at: string;
-  } | null>;
+    scheduleTime?: string,
+    room?: string
+  ) => Promise<Cohort | null>;
+  deleteCohort: (id: string) => Promise<boolean>;
+
+  // Progress tracking
+  recordProgress: (cohortId: string, deckId: string, slideNumber: number) => Promise<{ success: boolean }>;
+  getProgress: (cohortId: string, deckId: string) => Promise<Progress | null>;
+  listProgressForCohort: (cohortId: string) => Promise<Progress[]>;
+
+  // Assignment operations
+  listAssignments: (cohortId: string) => Promise<Assignment[]>;
+  getAssignment: (id: string) => Promise<Assignment | null>;
   createAssignment: (assignment: {
     id: string;
-    cohort_id: string;
+    cohortId: string;
     title: string;
     description?: string;
-    release_date?: string;
-    due_date?: string;
-  }) => Promise<{ id: string; changes: number }>;
+    releaseDate?: string;
+    dueDate?: string;
+  }) => Promise<Assignment>;
   updateAssignment: (id: string, updates: {
     title?: string;
-    description?: string;
-    release_date?: string;
-    due_date?: string;
-  }) => Promise<{ id: string; changes: number }>;
-  deleteAssignment: (id: string) => Promise<{ id: string; changes: number }>;
-  // Schedule operations (Feature #4, Step 4.2)
-  listSchedules: (cohortId: string) => Promise<Array<{
-    id: string;
-    cohort_id: string;
-    day_of_week: number;
-    start_time: string;
-    end_time: string;
-    created_at: string;
-  }>>;
-  getSchedule: (id: string) => Promise<{
-    id: string;
-    cohort_id: string;
-    day_of_week: number;
-    start_time: string;
-    end_time: string;
-    created_at: string;
-  } | null>;
+    description?: string | null;
+    releaseDate?: string | null;
+    dueDate?: string | null;
+  }) => Promise<Assignment | null>;
+  deleteAssignment: (id: string) => Promise<boolean>;
+
+  // Schedule operations
+  listSchedules: (cohortId: string) => Promise<Schedule[]>;
+  getSchedule: (id: string) => Promise<Schedule | null>;
   createSchedule: (schedule: {
     id: string;
-    cohort_id: string;
-    day_of_week: number;
-    start_time: string;
-    end_time: string;
-  }) => Promise<{ id: string; changes: number }>;
+    cohortId: string;
+    dayOfWeek: DayOfWeek;
+    startTime: string;
+    endTime: string;
+  }) => Promise<Schedule>;
   updateSchedule: (id: string, updates: {
-    day_of_week?: number;
-    start_time?: string;
-    end_time?: string;
-  }) => Promise<{ id: string; changes: number }>;
-  deleteSchedule: (id: string) => Promise<{ id: string; changes: number }>;
-  // Reminder operations (Feature #4, Step 4.3)
-  getUpcomingAssignments: (cohortId: string) => Promise<Array<{
-    id: string;
-    cohort_id: string;
-    title: string;
-    description: string | null;
-    release_date: string | null;
-    due_date: string | null;
-    created_at: string;
-    updated_at: string;
-  }>>;
-  getScheduleToday: (cohortId: string) => Promise<Array<{
-    id: string;
-    cohort_id: string;
-    day_of_week: number;
-    start_time: string;
-    end_time: string;
-    created_at: string;
-  }>>;
-  // Timing operations (Feature #5)
+    dayOfWeek?: DayOfWeek;
+    startTime?: string;
+    endTime?: string;
+  }) => Promise<Schedule | null>;
+  deleteSchedule: (id: string) => Promise<boolean>;
+
+  // Reminder operations
+  getUpcomingAssignments: (cohortId: string) => Promise<Reminder[]>;
+  getScheduleToday: (cohortId: string) => Promise<Reminder[]>;
+
+  // Timing operations
   recordTimingEvent: (
     id: string,
     cohortId: string,
@@ -148,43 +90,17 @@ export interface ElectronAPI {
     slideNumber: number,
     eventType: string,
     durationMs: number
-  ) => Promise<unknown>;
-  listTimingEvents: (
-    cohortId: string,
-    deckId: string
-  ) => Promise<Array<{
-    id: string;
-    cohort_id: string;
-    deck_id: string;
-    slide_number: number;
-    event_type: string;
-    duration_ms: number;
-    created_at: string;
-  }>>;
+  ) => Promise<{ success: boolean }>;
+  listTimingEvents: (cohortId: string, deckId: string) => Promise<TimingEvent[]>;
   getPaceEstimate: (
     cohortId: string,
     deckId: string,
     totalSlides: number,
     currentSlide: number
-  ) => Promise<{
-    averageMsPerSlide: number;
-    estimatedRemainingSlides: number;
-    estimatedRemainingMs: number;
-    estimatedRemainingMinutes: number;
-    confidence: string;
-    sampleSize: number;
-  } | null>;
-  // Deck operations (Feature #5 - deck metadata)
-  deckGet: (id: string) => Promise<{
-    id: string;
-    cohortId: string;
-    name: string;
-    totalSlides: number;
-    filePath: string | null;
-    fileType: string | null;
-    createdAt: string;
-    updatedAt: string;
-  } | null>;
+  ) => Promise<PaceEstimate | null>;
+
+  // Deck operations
+  deckGet: (id: string) => Promise<Deck | null>;
   deckGetOrCreate: (
     id: string,
     name: string,
@@ -192,76 +108,52 @@ export interface ElectronAPI {
     cohortId: string,
     filePath?: string | null,
     fileType?: string | null
-  ) => Promise<{
-    id: string;
-    cohortId: string;
-    name: string;
-    totalSlides: number;
-    filePath: string | null;
-    fileType: string | null;
-    createdAt: string;
-    updatedAt: string;
-  }>;
-  deckUpdateTotalSlides: (
-    id: string,
-    totalSlides: number
-  ) => Promise<unknown>;
-  deckListByCohort: (cohortId: string) => Promise<Array<{
-    id: string;
-    cohortId: string;
-    name: string;
-    totalSlides: number;
-    filePath: string | null;
-    fileType: string | null;
-    createdAt: string;
-    updatedAt: string;
-  }>>;
+  ) => Promise<Deck>;
+  deckUpdateTotalSlides: (id: string, totalSlides: number) => Promise<Deck | null>;
+  deckListByCohort: (cohortId: string) => Promise<Deck[]>;
   deckImportFile: (cohortId: string) => Promise<{
-    success: boolean;
+    success?: boolean;
     cancelled?: boolean;
-    decks?: Array<{
-      id: string;
-      cohortId: string;
-      name: string;
-      totalSlides: number;
-      filePath: string | null;
-      fileType: string | null;
-      createdAt: string;
-      updatedAt: string;
-    }>;
+    decks?: Deck[];
   }>;
-  deckDelete: (id: string) => Promise<unknown>;
-  pdfOpenPresentation: (filePath: string, deckId: string) => Promise<unknown>;
+  deckDelete: (id: string) => Promise<boolean>;
 
   // Import multiple files for a cohort (no dialog)
   deckImportFiles: (cohortId: string, filePaths: string[]) => Promise<{
     success: boolean;
-    decks?: Array<{
-      id: string;
-      cohortId: string;
-      name: string;
-      totalSlides: number;
-      filePath: string | null;
-      fileType: string | null;
-      createdAt: string;
-      updatedAt: string;
-    }>;
+    decks?: Deck[];
   }>;
 
   // Select multiple files via dialog (returns paths)
   deckSelectFiles: () => Promise<{
-    success: boolean;
+    success?: boolean;
     cancelled?: boolean;
     filePaths?: string[];
     fileNames?: string[];
   }>;
 
+  // PDF operations
+  pdfSelectFile: () => Promise<{
+    success?: boolean;
+    cancelled?: boolean;
+    filePath?: string;
+    fileName?: string;
+    totalSlides?: number;
+  }>;
+  pdfReadFile: (filePath: string) => Promise<Uint8Array>;
+  pdfOpenPresentation: (
+    filePath: string,
+    deckId: string,
+    cohortId?: string | null
+  ) => Promise<{ success: boolean; windowId?: number; error?: string }>;
+  onPdfSlideChanged: (callback: (payload: PdfSlideChangedPayload) => void) => () => void;
+
   // Window controls (custom title bar / frameless window)
-  windowMinimize: () => Promise<unknown>;
-  windowMaximize: () => Promise<unknown>;
-  windowUnmaximize: () => Promise<unknown>;
+  windowMinimize: () => Promise<void>;
+  windowMaximize: () => Promise<void>;
+  windowUnmaximize: () => Promise<void>;
   windowIsMaximized: () => Promise<boolean>;
-  windowClose: () => Promise<unknown>;
+  windowClose: () => Promise<void>;
 }
 
 declare global {

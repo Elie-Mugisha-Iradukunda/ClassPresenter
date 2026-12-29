@@ -85,6 +85,7 @@ function createMainWindow(): void {
     show: false, // revealed once the page is ready and the splash has had its moment
     backgroundColor: '#f8fafc',
     frame: false, // custom title bar: tabs + window controls at the top
+    autoHideMenuBar: true, // hidden by default; press Alt to toggle on Windows/Linux
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -159,39 +160,9 @@ app.whenReady().then(() => {
 
   launchStartedAt = Date.now();
 
-  // Menu bar: hidden by default, shown on Alt key (Windows/Linux only)
-  if (process.platform !== 'darwin') {
-    let menuVisible = false;
-    const buildMenu = () => Menu.buildFromTemplate(buildMenuTemplate(isDev));
-
-    const showMenu = () => {
-      if (!menuVisible) {
-        Menu.setApplicationMenu(buildMenu());
-        menuVisible = true;
-      }
-    };
-
-    const hideMenu = () => {
-      if (menuVisible) {
-        Menu.setApplicationMenu(null);
-        menuVisible = false;
-      }
-    };
-
-    // Hide menu globally before any window is created
-    hideMenu();
-
-    // Attach Alt key listener to every new window
-    app.on('browser-window-created', (_event, window) => {
-      window.webContents.on('before-input-event', (_event, input) => {
-        if (input.type === 'keyDown' && input.key === 'Alt') {
-          showMenu();
-        } else if (input.type === 'keyUp' && input.key === 'Alt') {
-          hideMenu();
-        }
-      });
-    });
-  }
+  // Install the app menu once; mainWindow uses autoHideMenuBar so Alt toggles it
+  // cleanly without immediately dismissing on keyUp.
+  Menu.setApplicationMenu(Menu.buildFromTemplate(buildMenuTemplate(isDev)));
 
   createSplashWindow();
   createMainWindow();

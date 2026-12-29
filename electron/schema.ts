@@ -13,6 +13,7 @@ export function createSchema(): void {
       type        TEXT NOT NULL CHECK (type IN ('Day', 'Evening', 'Weekend')),
       schedule_date TEXT,
       schedule_time TEXT,
+      room        TEXT,
       created_at  TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -105,5 +106,8 @@ export function createSchema(): void {
   }
   if (!hasColumn('cohorts', 'schedule_time')) {
     database.prepare('ALTER TABLE cohorts ADD COLUMN schedule_time TEXT').run();
+  }
+  if (!hasColumn('cohorts', 'room')) {
+    database.prepare('ALTER TABLE cohorts ADD COLUMN room TEXT').run();
   }
 }

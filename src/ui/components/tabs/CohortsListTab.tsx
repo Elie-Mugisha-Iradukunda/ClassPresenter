@@ -117,6 +117,12 @@ export function CohortsListTab({ onOpenCohortTab, onOpenCohortForm }: CohortsLis
                       <span className="w-1 h-1 rounded-full bg-brand-400" />
                       {cohort.scheduleTime ? cohort.scheduleTime : 'No start time set'}
                     </p>
+                    {cohort.room && (
+                      <p className="flex items-center gap-2">
+                        <span className="w-1 h-1 rounded-full bg-brand-400" />
+                        Room: {cohort.room}
+                      </p>
+                    )}
                   </div>
                   <div className="mt-2 text-[10px] text-brand-400 font-mono">
                     Cohort ID: {cohort.id}

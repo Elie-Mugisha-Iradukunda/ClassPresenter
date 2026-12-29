@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { PaceEstimate } from '../../../domain/timing/timing-event.entity';
 import { TimingEventRepositoryIpc } from '../../../adapters/ipc/timing.ipc';
+import { ProgressRepositoryIpc } from '../../../adapters/ipc/progress.ipc';
 
 const timingRepo = new TimingEventRepositoryIpc();
+const progressRepo = new ProgressRepositoryIpc();
 
 interface PaceEstimatorProps {
   cohortId: string;
@@ -19,16 +21,18 @@ export function PaceEstimator({ cohortId, deckId, totalSlides }: PaceEstimatorPr
     if (!deckId || !totalSlides) return;
     setLoading(true);
     try {
+      const saved = await progressRepo.get(cohortId, deckId);
+      const currentSlide = saved?.slideNumber ?? 0;
       const result = await timingRepo.computePace(
         cohortId,
         deckId,
         totalSlides,
-        0 // currentSlide — will be derived from timing events
+        currentSlide
       );
       setEstimate(result);
       if (result) {
         setMessage(
-          `Pace: ${result.averageMsPerSlide.toFixed(0)}ms/slide. ${result.confidence} confidence (${result.sampleSize} samples).`
+          `Pace: ${(result.averageMsPerSlide / 1000).toFixed(1)}s/slide. ${result.confidence} confidence (${result.sampleSize} samples).`
         );
       } else {
         setMessage('No timing data yet. Navigate through slides to start tracking.');
@@ -38,12 +42,21 @@ export function PaceEstimator({ cohortId, deckId, totalSlides }: PaceEstimatorPr
     } finally {
       setLoading(false);
     }
-  }, [cohortId, deckId, totalSlides, timingRepo]);
+  }, [cohortId, deckId, totalSlides]);
 
   useEffect(() => {
     if (!deckId || !totalSlides) return;
     computeEstimate();
   }, [cohortId, deckId, totalSlides, computeEstimate]);
+
+  useEffect(() => {
+    if (!window.electronAPI?.onPdfSlideChanged) return;
+    return window.electronAPI.onPdfSlideChanged((payload) => {
+      if (payload.cohortId === cohortId && payload.deckId === deckId) {
+        computeEstimate();
+      }
+    });
+  }, [cohortId, deckId, computeEstimate]);
 
   const formatMinutes = (minutes: number): string => {
     if (minutes < 60) return `${minutes} min`;

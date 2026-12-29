@@ -75,8 +75,8 @@ export class DeckRepositoryIpc implements DeckRepository {
     const result = await api.deckImportFile(cohortId);
     if (result.cancelled) return { success: false, cancelled: true };
     return {
-      success: result.success,
-      decks: result.decks?.map((d: any) => ({
+      success: Boolean(result.success),
+      decks: result.decks?.map((d) => ({
         id: d.id,
         cohortId: d.cohortId,
         name: d.name,
@@ -95,8 +95,8 @@ export class DeckRepositoryIpc implements DeckRepository {
   ): Promise<{ success: boolean; decks?: Deck[] }> {
     const result = await api.deckImportFiles(cohortId, filePaths);
     return {
-      success: result.success,
-      decks: result.decks?.map((d: any) => ({
+      success: Boolean(result.success),
+      decks: result.decks?.map((d) => ({
         id: d.id,
         cohortId: d.cohortId,
         name: d.name,
@@ -113,7 +113,7 @@ export class DeckRepositoryIpc implements DeckRepository {
     const result = await api.deckSelectFiles();
     if (result.cancelled) return { success: false, cancelled: true };
     return {
-      success: result.success,
+      success: Boolean(result.success),
       filePaths: result.filePaths || [],
       fileNames: result.fileNames || [],
     };

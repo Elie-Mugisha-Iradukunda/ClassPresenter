@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 // Applied to every WebContents the app creates, before any page loads.
 
 function productionIndexUrl(): string {
-  return pathToFileURL(path.join(__dirname, '../dist/index.html')).href;
+  return pathToFileURL(path.join(__dirname, '../../dist/index.html')).href;
 }
 
 function isAllowedUrl(url: string, isDev: boolean, devServerUrl: string): boolean {

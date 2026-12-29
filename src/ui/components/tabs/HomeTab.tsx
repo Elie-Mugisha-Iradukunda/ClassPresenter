@@ -14,17 +14,22 @@ interface CardProps {
   title: string;
   subtitle: string;
   icon: React.ReactElement;
-  color: string;
+  variant: 'brand' | 'accent';
   onClick: () => void;
 }
 
-function Card({ title, subtitle, icon, color, onClick }: CardProps) {
+const CARD_ICON_STYLES: Record<CardProps['variant'], string> = {
+  brand: 'bg-brand-100 text-brand-600 group-hover:bg-brand-600 group-hover:text-white',
+  accent: 'bg-accent-100 text-accent-600 group-hover:bg-accent-600 group-hover:text-white',
+};
+
+function Card({ title, subtitle, icon, variant, onClick }: CardProps) {
   return (
     <button
       onClick={onClick}
       className="flex flex-col items-center justify-center p-8 rounded-2xl border border-brand-200 bg-white hover:bg-brand-50 hover:border-brand-400 hover:shadow-lg transition-all duration-200 w-full max-w-xs group"
     >
-      <div className={`w-14 h-14 rounded-xl flex items-center justify-center mb-4 bg-${color}-100 text-${color}-600 group-hover:bg-${color}-600 group-hover:text-white transition-colors`}>
+      <div className={`w-14 h-14 rounded-xl flex items-center justify-center mb-4 transition-colors ${CARD_ICON_STYLES[variant]}`}>
         {icon}
       </div>
       <h3 className="text-lg font-semibold text-brand-900 mb-1 group-hover:text-brand-700 transition-colors">
@@ -64,7 +69,7 @@ export function HomeTab({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 008 0z" />
               </svg>
             }
-            color="brand"
+            variant="brand"
             onClick={onOpenCohortsTab}
           />
 
@@ -77,7 +82,7 @@ export function HomeTab({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
               </svg>
             }
-            color="brand"
+            variant="brand"
             onClick={onOpenStandalonePresenter}
           />
 
@@ -90,7 +95,7 @@ export function HomeTab({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
               </svg>
             }
-            color="brand"
+            variant="brand"
             onClick={() => onOpenAssignments()}
           />
 
@@ -103,7 +108,7 @@ export function HomeTab({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
             }
-            color="accent"
+            variant="accent"
             onClick={() => onOpenSchedule()}
           />
 
@@ -116,7 +121,7 @@ export function HomeTab({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
             }
-            color="brand"
+            variant="brand"
             onClick={() => onOpenPace()}
           />
         </div>

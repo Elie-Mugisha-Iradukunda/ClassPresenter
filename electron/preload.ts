@@ -15,9 +15,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     name: string,
     type: string,
     scheduleDate?: string,
-    scheduleTime?: string
+    scheduleTime?: string,
+    room?: string
   ): Promise<unknown> =>
-    ipcRenderer.invoke('cohort:create', { id, name, type, scheduleDate, scheduleTime }),
+    ipcRenderer.invoke('cohort:create', { id, name, type, scheduleDate, scheduleTime, room }),
   getCohort: (cohortId: string): Promise<unknown> =>
     ipcRenderer.invoke('cohort:get', cohortId),
   updateCohort: (
@@ -25,9 +26,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     name?: string,
     type?: string,
     scheduleDate?: string,
-    scheduleTime?: string
+    scheduleTime?: string,
+    room?: string
   ): Promise<unknown> =>
-    ipcRenderer.invoke('cohort:update', { id, name, type, scheduleDate, scheduleTime }),
+    ipcRenderer.invoke('cohort:update', { id, name, type, scheduleDate, scheduleTime, room }),
   deleteCohort: (id: string): Promise<unknown> =>
     ipcRenderer.invoke('cohort:delete', id),
 
@@ -122,8 +124,22 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('deck:list-by-cohort', cohortId),
   deckImportFile: (cohortId: string): Promise<unknown> =>
     ipcRenderer.invoke('deck:import-file', cohortId),
-  pdfOpenPresentation: (filePath: string, deckId: string): Promise<unknown> =>
-    ipcRenderer.invoke('pdf:open-presentation', { filePath, deckId }),
+  pdfSelectFile: (): Promise<unknown> =>
+    ipcRenderer.invoke('pdf:select-file'),
+  pdfReadFile: (filePath: string): Promise<Uint8Array> =>
+    ipcRenderer.invoke('pdf:read-file', filePath),
+  pdfOpenPresentation: (filePath: string, deckId: string, cohortId?: string | null): Promise<unknown> =>
+    ipcRenderer.invoke('pdf:open-presentation', { filePath, deckId, cohortId: cohortId ?? null }),
+  onPdfSlideChanged: (
+    callback: (payload: { cohortId: string | null; deckId: string; slideNumber: number }) => void
+  ): (() => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      payload: { cohortId: string | null; deckId: string; slideNumber: number }
+    ) => callback(payload);
+    ipcRenderer.on('pdf:slide-changed', listener);
+    return () => ipcRenderer.removeListener('pdf:slide-changed', listener);
+  },
   deckDelete: (id: string): Promise<unknown> =>
     ipcRenderer.invoke('deck:delete', { id }),
 

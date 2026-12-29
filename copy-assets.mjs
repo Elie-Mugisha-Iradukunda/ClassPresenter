@@ -7,14 +7,11 @@ const dst = join(root, 'dist-electron', 'electron', 'renderer');
 
 mkdirSync(dst, { recursive: true });
 
-// Copy HTML
+// Copy standalone fullscreen PDF presenter HTML and JS
 copyFileSync(join(src, 'pdf-presenter.html'), join(dst, 'pdf-presenter.html'));
-// Copy JS
 copyFileSync(join(src, 'pdf-presenter.js'), join(dst, 'pdf-presenter.js'));
-// Copy pdf.worker.js
-copyFileSync(join(src, 'pdf.worker.js'), join(dst, 'pdf.worker.js'));
 
-// Copy pdf.js directory (pdf.mjs + pdf.worker.mjs)
+// Copy vendored pdf.js directory (pdf.mjs + pdf.worker.mjs)
 const pdfJsSrc = join(src, 'pdf.js');
 const pdfJsDst = join(dst, 'pdf.js');
 if (existsSync(pdfJsSrc)) {
