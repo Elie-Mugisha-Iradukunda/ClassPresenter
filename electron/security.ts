@@ -10,8 +10,8 @@ function productionIndexUrl(): string {
 }
 
 function isAllowedUrl(url: string, isDev: boolean, devServerUrl: string): boolean {
-  // Always allow our own PDF presenter window (file:// URLs to pdf-presenter.html)
-  if (url.includes('pdf-presenter.html')) {
+  // Always allow our own PDF presenter and presenter console windows
+  if (url.includes('pdf-presenter.html') || url.includes('presenter-console.html')) {
     return true;
   }
 

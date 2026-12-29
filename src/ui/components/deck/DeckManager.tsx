@@ -1,8 +1,11 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, type DragEvent } from 'react';
 import type { Deck } from '../../../domain/decks/deck.entity';
 import { DeckRepositoryIpc } from '../../../adapters/ipc/deck.ipc';
+import { ProgressRepositoryIpc } from '../../../adapters/ipc/progress.ipc';
+import { FilePdfIcon, PlayIcon, TrashIcon, UploadIcon } from '../common/Icons';
 
 const deckRepo = new DeckRepositoryIpc();
+const progressRepo = new ProgressRepositoryIpc();
 
 interface DeckManagerProps {
   cohortId: string;
@@ -20,144 +23,280 @@ export function DeckManager({
   onDeckAdded,
 }: DeckManagerProps) {
   const [decks, setDecks] = useState<Deck[]>([]);
+  const [progressMap, setProgressMap] = useState<Record<string, number>>({});
   const [message, setMessage] = useState('');
   const [importing, setImporting] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadDecks();
-  }, [cohortId, deckRepo]);
+  const showTempMessage = useCallback((msg: string) => {
+    setMessage(msg);
+    setTimeout(() => {
+      setMessage((prev) => (prev === msg ? '' : prev));
+    }, 3500);
+  }, []);
 
   const loadDecks = useCallback(async () => {
     try {
-      const cohortDecks = await deckRepo.listByCohort(cohortId);
+      const [cohortDecks, progList] = await Promise.all([
+        deckRepo.listByCohort(cohortId),
+        progressRepo.listByCohort(cohortId),
+      ]);
       setDecks(cohortDecks);
+      const map: Record<string, number> = {};
+      for (const p of progList) {
+        map[p.deckId] = p.slideNumber;
+      }
+      setProgressMap(map);
       if (cohortDecks.length > 0 && !selectedDeckId && onSelectDeck) {
         onSelectDeck(cohortDecks[0].id, cohortDecks[0].totalSlides);
       }
     } catch (err) {
-      setMessage('Error loading course materials: ' + (err as Error).message);
+      showTempMessage('Error loading course materials: ' + (err as Error).message);
     }
-  }, [cohortId, selectedDeckId, onSelectDeck]);
+  }, [cohortId, selectedDeckId, onSelectDeck, showTempMessage]);
+
+  useEffect(() => {
+    void loadDecks();
+  }, [loadDecks]);
+
+  useEffect(() => {
+    if (!window.electronAPI?.onPdfSlideChanged) return;
+    return window.electronAPI.onPdfSlideChanged((payload) => {
+      if (payload.cohortId === cohortId) {
+        setProgressMap((prev) => ({ ...prev, [payload.deckId]: payload.slideNumber }));
+      }
+    });
+  }, [cohortId]);
 
   const importFile = async () => {
     setImporting(true);
     try {
       const result = await deckRepo.importFile(cohortId);
       if (result.cancelled) return;
-      if (result.success && result.decks) {
-        setMessage(`Imported ${result.decks.length} material(s)`);
-        setDecks([...decks, ...result.decks]);
+      if (result.success && result.decks && result.decks.length > 0) {
+        showTempMessage(`Imported ${result.decks.length} PDF file(s).`);
+        setDecks((prev) => [...prev, ...result.decks!]);
         result.decks.forEach((d) => onDeckAdded?.(d));
       } else {
-        setMessage('No materials were imported.');
+        showTempMessage('No PDF files were imported.');
       }
     } catch (err) {
-      setMessage('Error importing file: ' + (err as Error).message);
+      showTempMessage('Error importing file: ' + (err as Error).message);
     } finally {
       setImporting(false);
     }
   };
 
-  const presentDeck = (deckId: string) => {
-    onPresent(deckId);
-    setMessage(`Opening presentation: ${decks.find((d) => d.id === deckId)?.name}`);
+  const handleDrop = async (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const files = Array.from(e.dataTransfer.files).filter((f) =>
+      f.name.toLowerCase().endsWith('.pdf')
+    );
+    const paths = files
+      .map((f) => (f as File & { path?: string }).path)
+      .filter((p): p is string => Boolean(p));
+
+    if (paths.length === 0) {
+      showTempMessage('Drop one or more .pdf files to import.');
+      return;
+    }
+
+    setImporting(true);
+    try {
+      const result = await deckRepo.importFiles(cohortId, paths);
+      if (result.success && result.decks && result.decks.length > 0) {
+        showTempMessage(`Imported ${result.decks.length} PDF file(s).`);
+        setDecks((prev) => [...prev, ...result.decks!]);
+        result.decks.forEach((d) => onDeckAdded?.(d));
+      } else {
+        showTempMessage('No valid PDF files could be imported.');
+      }
+    } catch (err) {
+      showTempMessage('Error importing dropped files: ' + (err as Error).message);
+    } finally {
+      setImporting(false);
+    }
   };
 
   const deleteDeck = async (deckId: string, deckName: string) => {
-    if (!window.confirm(`Delete "${deckName}"? This cannot be undone.`)) return;
     try {
       const success = await deckRepo.delete(deckId);
+      setConfirmDeleteId(null);
       if (success) {
-        setDecks(decks.filter((d) => d.id !== deckId));
-        setMessage(`Deleted "${deckName}"`);
+        setDecks((prev) => prev.filter((d) => d.id !== deckId));
+        showTempMessage(`Deleted "${deckName}".`);
       } else {
-        setMessage(`Failed to delete "${deckName}"`);
+        showTempMessage(`Failed to delete "${deckName}".`);
       }
     } catch (err) {
-      setMessage(`Error deleting "${deckName}": ${(err as Error).message}`);
+      showTempMessage(`Error deleting "${deckName}": ${(err as Error).message}`);
     }
   };
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow mb-8">
-      <div className="flex items-center justify-between mb-6">
+    <div
+      className={`bg-white rounded-xl border p-5 transition ${
+        isDragging ? 'border-accent-600 ring-2 ring-accent-600/20 bg-sky-50/40' : 'border-[#d8e0ea]'
+      }`}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setIsDragging(true);
+      }}
+      onDragLeave={() => setIsDragging(false)}
+      onDrop={(e) => void handleDrop(e)}
+    >
+      <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-xl font-semibold text-brand-900">Course Materials</h2>
-          <p className="text-sm text-brand-600">
-            Upload PDF files for this cohort. Click Present to open in a presentation tab.
+          <h2 className="text-base font-semibold text-slate-900">Course Materials</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Drop PDFs here or import from disk. Click Present to open in a PDF tab.
           </p>
         </div>
         <button
-          onClick={importFile}
+          type="button"
+          onClick={() => void importFile()}
           disabled={importing}
-          className="bg-brand-900 text-white px-4 py-2 rounded hover:bg-brand-800 transition text-sm disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 bg-[#0f172a] text-white px-3.5 py-2 rounded-lg hover:bg-[#1e293b] transition text-xs font-medium disabled:opacity-50"
         >
-          {importing ? 'Importing...' : '+ Import PDF'}
+          <UploadIcon className="w-3.5 h-3.5" />
+          {importing ? 'Importing…' : 'Import PDF'}
         </button>
       </div>
 
       {decks.length === 0 ? (
-        <div className="text-center py-8 text-brand-600">
-          <p>No course materials for this cohort yet.</p>
-          <p className="text-xs text-brand-400 mt-2">
-            Click "+ Import PDF" to add a PDF file.
+        <div className="py-8 px-4 rounded-lg border border-dashed border-[#cbd5e1] bg-[#f8fafc] text-center">
+          <FilePdfIcon className="w-7 h-7 text-slate-400 mx-auto mb-2" />
+          <p className="text-sm font-medium text-slate-700">No PDF materials yet</p>
+          <p className="text-xs text-slate-500 mt-1">
+            Drag and drop PDF files here, or click Import PDF.
           </p>
         </div>
       ) : (
-        <table className="w-full border-collapse border border-brand-200">
-          <thead>
-            <tr className="bg-brand-50 text-brand-600">
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">File Name</th>
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Pages</th>
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {decks.map((d) => {
-              const isSelected = selectedDeckId === d.id;
-              return (
-              <tr key={d.id} className={isSelected ? 'bg-accent-100/50' : 'hover:bg-brand-50'}>
-                <td className="border border-brand-200 px-4 py-2 font-medium text-brand-900">
-                  {d.name}
-                </td>
-                <td className="border border-brand-200 px-4 py-2 text-sm text-brand-500 font-mono">
-                  {d.totalSlides > 0 ? d.totalSlides : '—'}
-                </td>
-                <td className="border border-brand-200 px-4 py-2 text-left">
-                  <div className="flex gap-2">
-                    {onSelectDeck && (
-                      <button
-                        onClick={() => onSelectDeck(d.id, d.totalSlides)}
-                        className={`px-3 py-1.5 rounded text-sm transition ${
-                          isSelected
-                            ? 'bg-accent-600 text-white'
-                            : 'bg-brand-100 text-brand-900 hover:bg-brand-200'
-                        }`}
-                      >
-                        {isSelected ? 'Selected' : 'Track'}
-                      </button>
-                    )}
-                    <button
-                      onClick={() => presentDeck(d.id)}
-                      className="flex-1 bg-brand-900 text-white px-3 py-1.5 rounded hover:bg-brand-800 text-sm transition"
-                    >
-                      Present
-                    </button>
-                    <button
-                      onClick={() => deleteDeck(d.id, d.name)}
-                      className="flex-1 bg-red-600 text-white px-3 py-1.5 rounded hover:bg-red-700 text-sm transition"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="py-2 pr-3 text-left font-medium">File</th>
+                <th className="py-2 px-3 text-left font-medium">Progress</th>
+                <th className="py-2 pl-3 text-right font-medium">Actions</th>
               </tr>
-              );
-            })}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {decks.map((d) => {
+                const isSelected = selectedDeckId === d.id;
+                const savedSlide = progressMap[d.id] ?? 0;
+                const pct =
+                  d.totalSlides > 0 ? Math.min(100, Math.round((savedSlide / d.totalSlides) * 100)) : 0;
+                const confirming = confirmDeleteId === d.id;
+
+                return (
+                  <tr
+                    key={d.id}
+                    className={`transition ${isSelected ? 'bg-sky-50/60' : 'hover:bg-slate-50/70'}`}
+                  >
+                    <td className="py-3 pr-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-7 h-8 rounded bg-red-50 border border-red-100 text-[#dc2626] flex items-center justify-center shrink-0">
+                          <FilePdfIcon className="w-4 h-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-medium text-slate-900 truncate max-w-[260px]" title={d.name}>
+                            {d.name}
+                          </p>
+                          <p className="text-[11px] text-slate-500 tabular-nums">
+                            {d.totalSlides > 0 ? `${d.totalSlides} pages` : 'Unknown pages'}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3 px-3 min-w-[140px]">
+                      {savedSlide > 0 ? (
+                        <div>
+                          <div className="flex items-center justify-between text-[11px] text-slate-600 mb-1 tabular-nums">
+                            <span>
+                              Slide {savedSlide}
+                              {d.totalSlides > 0 ? ` / ${d.totalSlides}` : ''}
+                            </span>
+                            {d.totalSlides > 0 && <span>{pct}%</span>}
+                          </div>
+                          {d.totalSlides > 0 && (
+                            <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                              <div className="h-full rounded-full bg-accent-600" style={{ width: `${pct}%` }} />
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">Not started</span>
+                      )}
+                    </td>
+                    <td className="py-3 pl-3">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {onSelectDeck && (
+                          <button
+                            type="button"
+                            onClick={() => onSelectDeck(d.id, d.totalSlides)}
+                            className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition ${
+                              isSelected
+                                ? 'bg-accent-100 text-accent-700'
+                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                            }`}
+                          >
+                            {isSelected ? 'Tracking' : 'Track'}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onPresent(d.id)}
+                          className="inline-flex items-center gap-1 bg-[#0f172a] text-white px-3 py-1.5 rounded-md hover:bg-accent-600 text-xs font-medium transition"
+                        >
+                          <PlayIcon className="w-3 h-3" />
+                          {savedSlide > 0 ? 'Resume' : 'Present'}
+                        </button>
+                        <div className="w-px h-5 bg-slate-200 mx-0.5" />
+                        {confirming ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => void deleteDeck(d.id, d.name)}
+                              className="px-2 py-1 rounded bg-red-600 text-white text-[11px] font-medium hover:bg-red-700"
+                            >
+                              Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2 py-1 rounded bg-slate-100 text-slate-600 text-[11px] hover:bg-slate-200"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(d.id)}
+                            className="p-1.5 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
+                            title={`Delete ${d.name}`}
+                            aria-label={`Delete ${d.name}`}
+                          >
+                            <TrashIcon className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
-      {message && <p className="mt-4 text-brand-600 text-sm">{message}</p>}
+      {message && (
+        <p className="mt-3 text-xs text-accent-700 bg-accent-100/60 border border-accent-600/20 rounded-md px-3 py-1.5">
+          {message}
+        </p>
+      )}
     </div>
   );
 }

@@ -128,8 +128,20 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('pdf:select-file'),
   pdfReadFile: (filePath: string): Promise<Uint8Array> =>
     ipcRenderer.invoke('pdf:read-file', filePath),
-  pdfOpenPresentation: (filePath: string, deckId: string, cohortId?: string | null): Promise<unknown> =>
-    ipcRenderer.invoke('pdf:open-presentation', { filePath, deckId, cohortId: cohortId ?? null }),
+  pdfOpenPresentation: (
+    filePath: string,
+    deckId: string,
+    cohortId?: string | null,
+    options?: { mode?: 'single' | 'single-external' | 'dual' | 'practice'; displayId?: number }
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('pdf:open-presentation', {
+      filePath,
+      deckId,
+      cohortId: cohortId ?? null,
+      mode: options?.mode ?? 'single',
+      displayId: options?.displayId,
+    }),
+  listDisplays: (): Promise<unknown[]> => ipcRenderer.invoke('display:list'),
   onPdfSlideChanged: (
     callback: (payload: { cohortId: string | null; deckId: string; slideNumber: number }) => void
   ): (() => void) => {
@@ -140,6 +152,19 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('pdf:slide-changed', listener);
     return () => ipcRenderer.removeListener('pdf:slide-changed', listener);
   },
+  pdfListHighlights: (cohortId: string, deckId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('pdf:list-highlights', { cohortId, deckId }),
+  pdfAddHighlight: (input: {
+    id: string;
+    cohortId: string;
+    deckId: string;
+    pageNumber: number;
+    color: string;
+    text: string;
+    rects: Array<{ x: number; y: number; w: number; h: number }>;
+  }): Promise<unknown> => ipcRenderer.invoke('pdf:add-highlight', input),
+  pdfDeleteHighlight: (id: string): Promise<unknown> =>
+    ipcRenderer.invoke('pdf:delete-highlight', { id }),
   deckDelete: (id: string): Promise<unknown> =>
     ipcRenderer.invoke('deck:delete', { id }),
 

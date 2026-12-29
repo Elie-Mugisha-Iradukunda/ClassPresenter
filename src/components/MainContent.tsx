@@ -5,6 +5,9 @@ import { CohortTab } from '../ui/components/tabs/CohortTab';
 import { CohortFormTab } from '../ui/components/tabs/CohortFormTab';
 import { CohortsListTab } from '../ui/components/tabs/CohortsListTab';
 import { PresentationTab } from '../ui/components/tabs/PresentationTab';
+import { AssignmentsOverviewTab } from '../ui/components/tabs/AssignmentsOverviewTab';
+import { ScheduleOverviewTab } from '../ui/components/tabs/ScheduleOverviewTab';
+import { PaceOverviewTab } from '../ui/components/tabs/PaceOverviewTab';
 import type { Tab, TabType } from '../ui/components/tabs/tab-types';
 import { generateTabId, defaultTabTitle } from '../ui/components/tabs/tab-types';
 import { DeckRepositoryIpc } from '../adapters/ipc/deck.ipc';
@@ -15,7 +18,7 @@ const HOME_TAB_ID = 'home-1';
 
 export function MainContent() {
   const [tabs, setTabs] = useState<Tab[]>([
-    { id: HOME_TAB_ID, title: 'Class Progress Presenter', type: 'home', closable: false },
+    { id: HOME_TAB_ID, title: 'Home', type: 'home', closable: false },
   ]);
   const [activeTabId, setActiveTabId] = useState<string | null>(HOME_TAB_ID);
 
@@ -40,7 +43,7 @@ export function MainContent() {
 
       let title = titleOverride ?? defaultTabTitle(type);
       if (!titleOverride && type === 'cohort' && cohortId) {
-        title = `Cohort: ${cohortId}`;
+        title = cohortId;
       }
 
       const newTab: Tab = {
@@ -83,10 +86,15 @@ export function MainContent() {
 
   const handleOpenCohortTab = useCallback(
     (cohortId: string, cohortName: string) => {
-      addTab('cohort', cohortId, undefined, `Cohort: ${cohortName}`);
+      addTab('cohort', cohortId, undefined, cohortName);
     },
     [addTab]
   );
+
+  const handleCohortUpdated = useCallback((cohortId: string, cohortName: string) => {
+    const id = generateTabId('cohort', cohortId);
+    setTabs((prev) => prev.map((t) => (t.id === id ? { ...t, title: cohortName } : t)));
+  }, []);
 
   const handleOpenCohortsTab = useCallback(() => {
     addTab('cohorts');
@@ -137,36 +145,36 @@ export function MainContent() {
   );
 
   const handleOpenFullscreenWindow = useCallback(
-    async (deckId: string, _deckName: string, filePath: string, cohortId?: string | null) => {
-      await window.electronAPI.pdfOpenPresentation(filePath, deckId, cohortId ?? null);
+    async (
+      deckId: string,
+      _deckName: string,
+      filePath: string,
+      cohortId?: string | null,
+      options?: { mode?: 'single' | 'single-external' | 'dual' | 'practice'; displayId?: number }
+    ) => {
+      await window.electronAPI.pdfOpenPresentation(filePath, deckId, cohortId ?? null, options);
     },
     []
   );
-
-  const openCohortOrList = useCallback(() => {
-    const openCohortTab = tabs.find((t) => t.type === 'cohort');
-    if (openCohortTab) {
-      setActiveTabId(openCohortTab.id);
-    } else {
-      addTab('cohorts');
-    }
-  }, [tabs, addTab]);
 
   const activeTab = tabs.find((t) => t.id === activeTabId);
 
   const renderTabContent = () => {
     if (!activeTab) {
-      return <div className="flex-1 flex items-center justify-center text-brand-500">No active tab</div>;
+      return <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">No active tab</div>;
     }
     switch (activeTab.type) {
       case 'home':
         return (
           <HomeTab
             onOpenCohortsTab={handleOpenCohortsTab}
-            onOpenStandalonePresenter={handleOpenStandalonePresenter}
-            onOpenAssignments={openCohortOrList}
-            onOpenSchedule={openCohortOrList}
-            onOpenPace={openCohortOrList}
+            onOpenCohortForm={handleOpenCohortForm}
+            onOpenCohortTab={handleOpenCohortTab}
+            onResumeDeck={(deckId, cohortId) => void handleOpenPresentation(deckId, cohortId)}
+            onOpenStandalonePresenter={() => void handleOpenStandalonePresenter()}
+            onOpenAssignments={() => addTab('assignments', undefined, undefined, 'Assignments')}
+            onOpenSchedule={() => addTab('schedule', undefined, undefined, 'Schedule')}
+            onOpenPace={() => addTab('pace', undefined, undefined, 'Pace Overview')}
           />
         );
       case 'cohorts':
@@ -183,20 +191,31 @@ export function MainContent() {
             onCancel={handleCohortFormCancel}
           />
         );
+      case 'assignments':
+        return <AssignmentsOverviewTab onOpenCohortTab={handleOpenCohortTab} />;
+      case 'schedule':
+        return <ScheduleOverviewTab onOpenCohortTab={handleOpenCohortTab} />;
+      case 'pace':
+        return (
+          <PaceOverviewTab
+            onPresentDeck={(deckId, cohortId) => void handleOpenPresentation(deckId, cohortId)}
+          />
+        );
       case 'cohort':
         if (!activeTab.cohortId) {
-          return <div className="flex-1 flex items-center justify-center text-brand-500">Invalid cohort tab</div>;
+          return <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">Invalid cohort tab</div>;
         }
         return (
           <CohortTab
             cohortId={activeTab.cohortId}
             onClose={() => closeTab(activeTab.id)}
-            onPresent={handleOpenPresentation}
+            onPresent={(deckId, cohortId) => void handleOpenPresentation(deckId, cohortId)}
+            onCohortUpdated={handleCohortUpdated}
           />
         );
       case 'presentation':
         if (!activeTab.deckId) {
-          return <div className="flex-1 flex items-center justify-center text-brand-500">Invalid presentation tab</div>;
+          return <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">Invalid presentation tab</div>;
         }
         return (
           <PresentationTab
@@ -210,7 +229,7 @@ export function MainContent() {
         );
       default:
         return (
-          <div className="flex-1 flex items-center justify-center text-brand-500">
+          <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">
             Tab content not available for type: {activeTab.type}
           </div>
         );
@@ -218,7 +237,7 @@ export function MainContent() {
   };
 
   return (
-    <div className="h-screen bg-brand-50 flex flex-col pt-12 overflow-hidden">
+    <div className="h-screen bg-[#f3f6fa] flex flex-col pt-10 overflow-hidden">
       <TabBar
         tabs={tabs}
         activeTabId={activeTabId ?? ''}
@@ -227,7 +246,7 @@ export function MainContent() {
         onAddTab={() => setActiveTabId(HOME_TAB_ID)}
       />
 
-      <div className="flex-1 overflow-hidden flex flex-col">
+      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
         {renderTabContent()}
       </div>
     </div>

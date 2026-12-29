@@ -6,10 +6,37 @@ import type { Reminder } from '../domain/reminders/reminder.entity';
 import type { PaceEstimate, TimingEvent } from '../domain/timing/timing-event.entity';
 import type { Deck } from '../domain/decks/deck.entity';
 
+export interface DisplayInfo {
+  id: number;
+  label: string;
+  width: number;
+  height: number;
+  isPrimary: boolean;
+}
+
+export type PresentationWindowMode = 'single' | 'single-external' | 'dual' | 'practice';
 export interface PdfSlideChangedPayload {
   cohortId: string | null;
   deckId: string;
   slideNumber: number;
+}
+
+export interface PdfHighlightRect {
+  x: number; // Normalized 0..1 relative to page width
+  y: number; // Normalized 0..1 relative to page height
+  w: number;
+  h: number;
+}
+
+export interface PdfHighlight {
+  id: string;
+  cohortId: string;
+  deckId: string;
+  pageNumber: number;
+  color: string;
+  text: string;
+  rects: PdfHighlightRect[];
+  createdAt: string;
 }
 
 export interface ElectronAPI {
@@ -141,12 +168,25 @@ export interface ElectronAPI {
     totalSlides?: number;
   }>;
   pdfReadFile: (filePath: string) => Promise<Uint8Array>;
+  listDisplays: () => Promise<DisplayInfo[]>;
   pdfOpenPresentation: (
     filePath: string,
     deckId: string,
-    cohortId?: string | null
+    cohortId?: string | null,
+    options?: { mode?: PresentationWindowMode; displayId?: number }
   ) => Promise<{ success: boolean; windowId?: number; error?: string }>;
   onPdfSlideChanged: (callback: (payload: PdfSlideChangedPayload) => void) => () => void;
+  pdfListHighlights: (cohortId: string, deckId: string) => Promise<PdfHighlight[]>;
+  pdfAddHighlight: (input: {
+    id: string;
+    cohortId: string;
+    deckId: string;
+    pageNumber: number;
+    color: string;
+    text: string;
+    rects: PdfHighlightRect[];
+  }) => Promise<PdfHighlight>;
+  pdfDeleteHighlight: (id: string) => Promise<boolean>;
 
   // Window controls (custom title bar / frameless window)
   windowMinimize: () => Promise<void>;

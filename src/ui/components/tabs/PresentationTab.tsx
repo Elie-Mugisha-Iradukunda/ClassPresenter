@@ -1,17 +1,44 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
-import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import type { Deck } from '../../../domain/decks/deck.entity';
+import type { PdfHighlight, PdfHighlightRect } from '../../../types/electron-api';
 import { DeckRepositoryIpc } from '../../../adapters/ipc/deck.ipc';
 import { ProgressRepositoryIpc } from '../../../adapters/ipc/progress.ipc';
 import { TimingEventRepositoryIpc } from '../../../adapters/ipc/timing.ipc';
+import { PdfPageView } from './PdfPageView';
+import { PresentationModeModal } from '../presenter/PresentationModeModal';
+import type { PresentationWindowMode } from '../../../types/electron-api';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CopyIcon,
+  CursorIcon,
+  ExternalWindowIcon,
+  FullscreenIcon,
+  HighlighterIcon,
+  TrashIcon,
+} from '../common/Icons';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 const deckRepo = new DeckRepositoryIpc();
 const progressRepo = new ProgressRepositoryIpc();
 const timingRepo = new TimingEventRepositoryIpc();
+
+const IDLE_THRESHOLD_MS = 10 * 60 * 1000; // 10 min break cap
+const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5];
+const HIGHLIGHT_COLORS = [
+  { hex: '#fef08a', label: 'Yellow' },
+  { hex: '#bbf7d0', label: 'Green' },
+  { hex: '#bae6fd', label: 'Blue' },
+  { hex: '#fbcfe8', label: 'Pink' },
+];
+
+type ZoomMode = 'fit-width' | 'fit-page' | 'custom';
+type ViewMode = 'scroll' | 'single';
+type ToolMode = 'select' | 'highlight';
 
 interface PresentationTabProps {
   deckId: string;
@@ -23,7 +50,8 @@ interface PresentationTabProps {
     deckId: string,
     deckName: string,
     filePath: string,
-    cohortId?: string | null
+    cohortId?: string | null,
+    options?: { mode?: PresentationWindowMode; displayId?: number }
   ) => void;
 }
 
@@ -36,33 +64,75 @@ export function PresentationTab({
   onEnterFullscreen,
 }: PresentationTabProps) {
   const [deck, setDeck] = useState<Deck | null>(null);
-  const [filePath, setFilePath] = useState<string>('');
+  const [filePath, setFilePath] = useState('');
+  const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
+  const [pageSizes, setPageSizes] = useState<Array<{ width: number; height: number }>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
-  const [isRendering, setIsRendering] = useState(false);
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageInput, setPageInput] = useState('1');
+  const [totalPages, setTotalPages] = useState(0);
+
+  const [viewMode, setViewMode] = useState<ViewMode>('scroll');
+  const [toolMode, setToolMode] = useState<ToolMode>('select');
+  const [highlightColor, setHighlightColor] = useState(HIGHLIGHT_COLORS[0].hex);
+  const [highlights, setHighlights] = useState<PdfHighlight[]>([]);
+  const [showHighlightsPanel, setShowHighlightsPanel] = useState(false);
+
+  const [zoomMode, setZoomMode] = useState<ZoomMode>('fit-width');
+  const [zoomScale, setZoomScale] = useState(1.25);
+  const [containerSize, setContainerSize] = useState({ width: 900, height: 640 });
+
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showModePicker, setShowModePicker] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const viewportRef = useRef<HTMLDivElement>(null);
   const loadingTaskRef = useRef<PDFDocumentLoadingTask | null>(null);
-  const pdfDocRef = useRef<PDFDocumentProxy | null>(null);
-  const renderTaskRef = useRef<RenderTask | null>(null);
-  const isMountedRef = useRef(true);
+  const pageElementsRef = useRef<Map<number, HTMLDivElement>>(new Map());
+  const visibilityRatiosRef = useRef<Map<number, number>>(new Map());
   const currentPageRef = useRef(1);
+  const isPausedRef = useRef(false);
   const lastSlideChangeAtRef = useRef<number>(Date.now());
+  const initialScrollDoneRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => {
+      setToast((prev) => (prev === msg ? null : prev));
+    }, 2600);
+  }, []);
 
   const persistTiming = useCallback(
-    async (slideNumber: number, durationMs: number) => {
-      if (!cohortId || durationMs <= 0) return;
+    async (slideNumber: number, durationMs: number, forcedType?: 'slide_active' | 'pause' | 'resume' | 'idle') => {
+      if (!cohortId) return;
+      if (forcedType === 'pause' || forcedType === 'resume') {
+        try {
+          await timingRepo.create({
+            id: `timing-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            cohortId,
+            deckId,
+            slideNumber,
+            eventType: forcedType,
+            durationMs: 0,
+          });
+        } catch (err) {
+          console.error('[PresentationTab] Failed to record pause/resume:', err);
+        }
+        return;
+      }
+      if (durationMs <= 0) return;
+      const eventType = forcedType ?? (durationMs > IDLE_THRESHOLD_MS ? 'idle' : 'slide_active');
       try {
         await timingRepo.create({
           id: `timing-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           cohortId,
           deckId,
           slideNumber,
-          eventType: 'slide_active',
+          eventType,
           durationMs,
         });
       } catch (err) {
@@ -89,88 +159,42 @@ export function PresentationTab({
     [cohortId, deckId]
   );
 
-  const renderPage = useCallback(async (pageNum: number) => {
-    const pdf = pdfDocRef.current;
-    const canvas = canvasRef.current;
-    const container = containerRef.current;
-    if (!pdf || !canvas || !container) return;
+  // Measure viewer container so Fit Width / Fit Page stay responsive
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setContainerSize({
+          width: entry.contentRect.width,
+          height: entry.contentRect.height,
+        });
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [loading]);
 
-    if (renderTaskRef.current) {
-      renderTaskRef.current.cancel();
-      renderTaskRef.current = null;
+  // Compute effective scale
+  const activePageSize = pageSizes[currentPage - 1] ?? pageSizes[0] ?? { width: 612, height: 792 };
+  const effectiveScale = (() => {
+    const padX = 48;
+    const padY = 40;
+    if (zoomMode === 'fit-width') {
+      return Math.min(2.5, Math.max(0.35, (containerSize.width - padX) / activePageSize.width));
     }
-
-    setIsRendering(true);
-    try {
-      const page = await pdf.getPage(pageNum);
-      if (!isMountedRef.current) return;
-
-      const dpr = window.devicePixelRatio || 1;
-      const baseViewport = page.getViewport({ scale: 1 });
-      const availWidth = Math.max(100, container.clientWidth - 32);
-      const availHeight = Math.max(100, container.clientHeight - 32);
-      const fitScale = Math.min(availWidth / baseViewport.width, availHeight / baseViewport.height);
-      const scaledViewport = page.getViewport({ scale: fitScale * dpr });
-
-      canvas.style.width = `${baseViewport.width * fitScale}px`;
-      canvas.style.height = `${baseViewport.height * fitScale}px`;
-      canvas.width = Math.floor(scaledViewport.width);
-      canvas.height = Math.floor(scaledViewport.height);
-
-      const context = canvas.getContext('2d');
-      if (!context) return;
-
-      const renderTask = page.render({
-        canvasContext: context,
-        canvas,
-        viewport: scaledViewport,
-      });
-      renderTaskRef.current = renderTask;
-      await renderTask.promise;
-      renderTaskRef.current = null;
-
-      if (isMountedRef.current) {
-        setIsRendering(false);
-      }
-    } catch (err) {
-      if ((err as { name?: string })?.name === 'RenderingCancelledException') {
-        return;
-      }
-      console.error('[PresentationTab] Error rendering page:', err);
-      if (isMountedRef.current) {
-        setIsRendering(false);
-        setError('Failed to render PDF: ' + (err as Error).message);
-      }
+    if (zoomMode === 'fit-page') {
+      const sx = (containerSize.width - padX) / activePageSize.width;
+      const sy = (containerSize.height - padY) / activePageSize.height;
+      return Math.min(2.5, Math.max(0.35, Math.min(sx, sy)));
     }
-  }, []);
+    return zoomScale;
+  })();
 
-  const navigateToPage = useCallback(
-    async (pageNum: number, recordTracking = true) => {
-      const pdf = pdfDocRef.current;
-      if (!pdf) return;
-      const clamped = Math.min(Math.max(1, pageNum), pdf.numPages);
-      const prevSlide = currentPageRef.current;
-
-      if (recordTracking && cohortId && clamped !== prevSlide) {
-        const now = Date.now();
-        const durationMs = Math.max(0, now - lastSlideChangeAtRef.current);
-        lastSlideChangeAtRef.current = now;
-        void persistTiming(prevSlide, durationMs);
-        void persistProgress(clamped);
-      } else if (recordTracking && cohortId && clamped === prevSlide) {
-        void persistProgress(clamped);
-      }
-
-      currentPageRef.current = clamped;
-      setCurrentPage(clamped);
-      await renderPage(clamped);
-    },
-    [cohortId, persistProgress, persistTiming, renderPage]
-  );
-
-  // Load deck metadata + PDF bytes once per deck
+  // Load PDF, page dimensions, saved progress, and highlights
   useEffect(() => {
     isMountedRef.current = true;
+    initialScrollDoneRef.current = false;
     let cancelled = false;
 
     async function load() {
@@ -179,11 +203,10 @@ export function PresentationTab({
         setError(null);
 
         let targetPath = standaloneFilePath ?? '';
-        let loadedDeck: Deck | null = null;
         let initialSlide = 1;
 
         if (!standaloneFilePath) {
-          loadedDeck = await deckRepo.get(deckId);
+          const loadedDeck = await deckRepo.get(deckId);
           if (cancelled || !isMountedRef.current) return;
           if (!loadedDeck) {
             setError('Deck not found in database.');
@@ -198,10 +221,16 @@ export function PresentationTab({
         }
 
         if (cohortId) {
-          const saved = await progressRepo.get(cohortId, deckId);
+          const [saved, savedHighlights] = await Promise.all([
+            progressRepo.get(cohortId, deckId),
+            window.electronAPI.pdfListHighlights(cohortId, deckId),
+          ]);
           if (saved && saved.slideNumber >= 1) {
             initialSlide = saved.slideNumber;
           }
+          setHighlights(savedHighlights);
+        } else {
+          setHighlights([]);
         }
 
         const bytes = await window.electronAPI.pdfReadFile(targetPath);
@@ -216,15 +245,29 @@ export function PresentationTab({
           return;
         }
 
-        pdfDocRef.current = pdf;
+        // Read base viewport size of each page (fast metadata read)
+        const sizes: Array<{ width: number; height: number }> = [];
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const vp = page.getViewport({ scale: 1 });
+          sizes.push({ width: vp.width, height: vp.height });
+        }
+        if (cancelled || !isMountedRef.current) return;
 
         const startPage = Math.min(Math.max(1, initialSlide), pdf.numPages);
+        setPdfDoc(pdf);
+        setPageSizes(sizes);
         setFilePath(targetPath);
         setTotalPages(pdf.numPages);
         currentPageRef.current = startPage;
         setCurrentPage(startPage);
+        setPageInput(String(startPage));
         lastSlideChangeAtRef.current = Date.now();
         setLoading(false);
+
+        if (cohortId && startPage > 1) {
+          showToast(`Resumed at slide ${startPage} (Home to restart)`);
+        }
       } catch (err) {
         if (cancelled || !isMountedRef.current) return;
         setError('Error loading PDF: ' + (err as Error).message);
@@ -237,51 +280,211 @@ export function PresentationTab({
     return () => {
       cancelled = true;
       isMountedRef.current = false;
-      if (renderTaskRef.current) {
-        renderTaskRef.current.cancel();
-        renderTaskRef.current = null;
-      }
-      if (cohortId && pdfDocRef.current) {
+      if (cohortId && !isPausedRef.current && loadingTaskRef.current) {
         const durationMs = Math.max(0, Date.now() - lastSlideChangeAtRef.current);
         void persistTiming(currentPageRef.current, durationMs);
       }
-      pdfDocRef.current = null;
+      setPdfDoc(null);
       if (loadingTaskRef.current) {
         void loadingTaskRef.current.destroy();
         loadingTaskRef.current = null;
       }
     };
-  }, [deckId, cohortId, standaloneFilePath, persistTiming]);
+  }, [deckId, cohortId, standaloneFilePath, persistTiming, showToast]);
 
-  // Render once loading finishes and the canvas is mounted
-  useEffect(() => {
-    if (!loading && !error && pdfDocRef.current) {
-      void renderPage(currentPageRef.current);
-    }
-  }, [loading, error, renderPage]);
+  const commitPageChange = useCallback(
+    (newPage: number, recordTracking = true) => {
+      if (totalPages === 0) return;
+      const clamped = Math.min(Math.max(1, newPage), totalPages);
+      const prev = currentPageRef.current;
 
-  // Re-render on window resize
-  useEffect(() => {
-    const handleResize = () => {
-      if (pdfDocRef.current && !loading) {
-        void renderPage(currentPageRef.current);
+      if (recordTracking && cohortId && clamped !== prev) {
+        const now = Date.now();
+        if (!isPausedRef.current) {
+          const durationMs = Math.max(0, now - lastSlideChangeAtRef.current);
+          void persistTiming(prev, durationMs);
+        }
+        lastSlideChangeAtRef.current = now;
+        void persistProgress(clamped);
       }
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [loading, renderPage]);
+
+      currentPageRef.current = clamped;
+      setCurrentPage(clamped);
+      setPageInput(String(clamped));
+    },
+    [totalPages, cohortId, persistProgress, persistTiming]
+  );
+
+  const goToPage = useCallback(
+    (pageNum: number, recordTracking = true) => {
+      if (totalPages === 0) return;
+      const clamped = Math.min(Math.max(1, pageNum), totalPages);
+      commitPageChange(clamped, recordTracking);
+      if (viewMode === 'scroll') {
+        const targetEl = pageElementsRef.current.get(clamped);
+        targetEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [totalPages, commitPageChange, viewMode]
+  );
+
+  // Scroll to resumed slide once pages mount in scroll mode
+  useEffect(() => {
+    if (!loading && viewMode === 'scroll' && !initialScrollDoneRef.current && totalPages > 0) {
+      initialScrollDoneRef.current = true;
+      if (currentPageRef.current > 1) {
+        requestAnimationFrame(() => {
+          pageElementsRef.current
+            .get(currentPageRef.current)
+            ?.scrollIntoView({ behavior: 'auto', block: 'start' });
+        });
+      }
+    }
+  }, [loading, viewMode, totalPages]);
+
+  // Track visible page while scrolling
+  const handleVisibilityChange = useCallback(
+    (pageNumber: number, ratio: number) => {
+      if (viewMode !== 'scroll') return;
+      visibilityRatiosRef.current.set(pageNumber, ratio);
+
+      let bestPage = currentPageRef.current;
+      let bestRatio = 0;
+      for (const [p, r] of visibilityRatiosRef.current.entries()) {
+        if (r > bestRatio) {
+          bestRatio = r;
+          bestPage = p;
+        }
+      }
+      if (bestRatio >= 0.25 && bestPage !== currentPageRef.current) {
+        commitPageChange(bestPage, true);
+      }
+    },
+    [viewMode, commitPageChange]
+  );
 
   // Sync page if fullscreen presentation window updates the same cohort + deck
   useEffect(() => {
     if (!cohortId || !window.electronAPI?.onPdfSlideChanged) return;
     return window.electronAPI.onPdfSlideChanged((payload) => {
       if (payload.cohortId === cohortId && payload.deckId === deckId) {
-        void navigateToPage(payload.slideNumber, false);
+        goToPage(payload.slideNumber, false);
       }
     });
-  }, [cohortId, deckId, navigateToPage]);
+  }, [cohortId, deckId, goToPage]);
 
-  // Fullscreen toggle
+  // Zoom helpers
+  const zoomIn = useCallback(() => {
+    setZoomMode('custom');
+    setZoomScale((prev) => {
+      const base = zoomMode === 'custom' ? prev : effectiveScale;
+      const next = ZOOM_STEPS.find((z) => z > base + 0.01);
+      return next ?? Math.min(3, Number((base + 0.25).toFixed(2)));
+    });
+  }, [zoomMode, effectiveScale]);
+
+  const zoomOut = useCallback(() => {
+    setZoomMode('custom');
+    setZoomScale((prev) => {
+      const base = zoomMode === 'custom' ? prev : effectiveScale;
+      const prevStep = [...ZOOM_STEPS].reverse().find((z) => z < base - 0.01);
+      return prevStep ?? Math.max(0.35, Number((base - 0.25).toFixed(2)));
+    });
+  }, [zoomMode, effectiveScale]);
+
+  // Ctrl + Mouse Wheel zoom
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    if (e.deltaY < 0) zoomIn();
+    else zoomOut();
+  };
+
+  // Highlight creation/deletion
+  const handleCreateHighlight = useCallback(
+    async (pageNumber: number, text: string, rects: PdfHighlightRect[], color: string) => {
+      const id = `hl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const localHighlight: PdfHighlight = {
+        id,
+        cohortId: cohortId ?? '',
+        deckId,
+        pageNumber,
+        color,
+        text,
+        rects,
+        createdAt: new Date().toISOString(),
+      };
+      setHighlights((prev) => [...prev, localHighlight]);
+      if (cohortId) {
+        try {
+          await window.electronAPI.pdfAddHighlight({
+            id,
+            cohortId,
+            deckId,
+            pageNumber,
+            color,
+            text,
+            rects,
+          });
+          showToast('Highlight saved');
+        } catch (err) {
+          console.error('[PresentationTab] Failed to persist highlight:', err);
+          showToast('Could not save highlight');
+        }
+      } else {
+        showToast('Highlighted (temporary — standalone PDF)');
+      }
+    },
+    [cohortId, deckId, showToast]
+  );
+
+  const handleDeleteHighlight = useCallback(
+    async (id: string) => {
+      setHighlights((prev) => prev.filter((h) => h.id !== id));
+      if (cohortId) {
+        try {
+          await window.electronAPI.pdfDeleteHighlight(id);
+        } catch (err) {
+          console.error('[PresentationTab] Failed to delete highlight:', err);
+        }
+      }
+    },
+    [cohortId]
+  );
+
+  const handleCopySelection = useCallback(async () => {
+    const selected = window.getSelection()?.toString() ?? '';
+    if (!selected.trim()) {
+      showToast('Select text on a page first');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(selected);
+      showToast('Copied selection to clipboard');
+    } catch {
+      document.execCommand('copy');
+      showToast('Copied selection');
+    }
+  }, [showToast]);
+
+  const handleTogglePause = useCallback(() => {
+    if (!cohortId) return;
+    if (!isPausedRef.current) {
+      const durationMs = Math.max(0, Date.now() - lastSlideChangeAtRef.current);
+      void persistTiming(currentPageRef.current, durationMs);
+      void persistTiming(currentPageRef.current, 0, 'pause');
+      isPausedRef.current = true;
+      setIsPaused(true);
+      showToast('Timer paused');
+    } else {
+      lastSlideChangeAtRef.current = Date.now();
+      void persistTiming(currentPageRef.current, 0, 'resume');
+      isPausedRef.current = false;
+      setIsPaused(false);
+      showToast('Timer resumed');
+    }
+  }, [cohortId, persistTiming, showToast]);
+
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
       void document.documentElement.requestFullscreen();
@@ -291,74 +494,82 @@ export function PresentationTab({
   }, []);
 
   useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
-    };
+    const handleFullscreenChange = () => setIsFullscreen(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
 
-  // Keyboard navigation
+  // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        return;
+      }
+
+      if (e.ctrlKey && (e.key === '=' || e.key === '+')) {
+        e.preventDefault();
+        zoomIn();
+        return;
+      }
+      if (e.ctrlKey && e.key === '-') {
+        e.preventDefault();
+        zoomOut();
+        return;
+      }
+      if (e.ctrlKey && e.key === '0') {
+        e.preventDefault();
+        setZoomMode('fit-width');
+        return;
+      }
 
       if (e.key === 'Escape' && isFullscreen) {
         void document.exitFullscreen();
         return;
       }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+      if (viewMode === 'single') {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+          e.preventDefault();
+          goToPage(currentPageRef.current - 1);
+        } else if (
+          e.key === 'ArrowRight' ||
+          e.key === 'ArrowDown' ||
+          e.key === ' ' ||
+          e.key === 'PageDown'
+        ) {
+          e.preventDefault();
+          goToPage(currentPageRef.current + 1);
+        }
+      }
+      if (e.key === 'Home') {
         e.preventDefault();
-        void navigateToPage(currentPageRef.current - 1);
-      } else if (
-        e.key === 'ArrowRight' ||
-        e.key === 'ArrowDown' ||
-        e.key === ' ' ||
-        e.key === 'PageDown'
-      ) {
-        e.preventDefault();
-        void navigateToPage(currentPageRef.current + 1);
-      } else if (e.key === 'Home') {
-        e.preventDefault();
-        void navigateToPage(1);
+        goToPage(1);
       } else if (e.key === 'End' && totalPages > 0) {
         e.preventDefault();
-        void navigateToPage(totalPages);
+        goToPage(totalPages);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isFullscreen, navigateToPage, totalPages]);
-
-  const enterFullscreenApp = useCallback(() => {
-    if (filePath) {
-      onEnterFullscreen(deckId, deckName, filePath, cohortId);
-    }
-  }, [filePath, deckId, deckName, cohortId, onEnterFullscreen]);
+  }, [isFullscreen, viewMode, goToPage, totalPages, zoomIn, zoomOut]);
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-full text-brand-600">
-        Loading presentation...
+      <div className="flex-1 flex items-center justify-center bg-[#eef2f6] text-slate-600 text-sm">
+        Opening PDF…
       </div>
     );
   }
 
-  if (error) {
+  if (error || !pdfDoc || !filePath) {
     return (
-      <div className="flex flex-col items-center justify-center h-full p-8 text-center">
-        <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
-          <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-        </div>
-        <h2 className="text-lg font-bold text-brand-900 mb-2">Error</h2>
-        <p className="text-brand-600 mb-6">{error}</p>
+      <div className="flex-1 flex flex-col items-center justify-center bg-[#eef2f6] p-8 text-center">
+        <h2 className="text-base font-semibold text-slate-900 mb-2">Unable to Open PDF</h2>
+        <p className="text-sm text-slate-600 mb-5">{error || 'No file path stored for this deck.'}</p>
         <button
           type="button"
           onClick={onClose}
-          className="bg-brand-900 text-white px-4 py-2 rounded hover:bg-brand-800"
+          className="bg-[#0f172a] text-white px-4 py-2 rounded-lg text-sm hover:bg-[#1e293b]"
         >
           Close Tab
         </button>
@@ -366,116 +577,372 @@ export function PresentationTab({
     );
   }
 
-  if (!filePath) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full p-8 text-center">
-        <h2 className="text-lg font-bold text-brand-900 mb-2">No File Available</h2>
-        <p className="text-brand-600 mb-4">Deck: {deckName}</p>
-        <button
-          type="button"
-          onClick={onClose}
-          className="bg-brand-900 text-white px-4 py-2 rounded hover:bg-brand-800"
-        >
-          Close Tab
-        </button>
-      </div>
-    );
-  }
+  const zoomPercent = Math.round(effectiveScale * 100);
 
   return (
-    <div className="flex flex-col h-full bg-brand-900 text-brand-50">
-      {/* Header */}
-      <div className="flex items-center justify-between h-12 px-4 bg-brand-800 border-b border-brand-700 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="font-medium text-sm truncate max-w-[320px]">{deckName}</span>
-          {cohortId ? (
-            <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-accent-600/30 text-accent-100 shrink-0">
-              Tracking on
-            </span>
-          ) : (
-            <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-brand-700 text-brand-300 shrink-0">
-              Standalone
-            </span>
+    <div className="flex-1 flex flex-col min-h-0 bg-[#eef2f6] select-none">
+      {/* WPS-style white PDF Ribbon Toolbar */}
+      <div className="bg-white border-b border-[#d0d9e4] px-3 py-1.5 flex flex-wrap items-center gap-2 shrink-0">
+        {/* Tool group: Select / Highlight / Copy */}
+        <div className="flex items-center gap-1 pr-2 border-r border-slate-200">
+          <button
+            type="button"
+            onClick={() => setToolMode('select')}
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition ${
+              toolMode === 'select'
+                ? 'bg-accent-100 text-accent-700'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+            title="Select & copy text (Ctrl+C)"
+          >
+            <CursorIcon className="w-3.5 h-3.5" />
+            Select
+          </button>
+          <button
+            type="button"
+            onClick={() => setToolMode('highlight')}
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition ${
+              toolMode === 'highlight'
+                ? 'bg-amber-100 text-amber-900'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+            title="Drag across text to highlight"
+          >
+            <HighlighterIcon className="w-3.5 h-3.5" />
+            Highlight
+          </button>
+          {toolMode === 'highlight' && (
+            <div className="flex items-center gap-1 pl-1">
+              {HIGHLIGHT_COLORS.map((c) => (
+                <button
+                  key={c.hex}
+                  type="button"
+                  onClick={() => setHighlightColor(c.hex)}
+                  style={{ backgroundColor: c.hex }}
+                  title={c.label}
+                  className={`w-4 h-4 rounded-full border transition ${
+                    highlightColor === c.hex ? 'border-slate-900 scale-110' : 'border-slate-300'
+                  }`}
+                />
+              ))}
+            </div>
           )}
+          <button
+            type="button"
+            onClick={() => void handleCopySelection()}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs text-slate-600 hover:bg-slate-100 transition"
+            title="Copy selected text (source PDFs are read-only)"
+          >
+            <CopyIcon className="w-3.5 h-3.5" />
+            Copy
+          </button>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs text-brand-400 font-mono">
-            {currentPage} / {totalPages}
-          </span>
+
+        {/* Navigation group */}
+        <div className="flex items-center gap-1 pr-2 border-r border-slate-200">
+          <button
+            type="button"
+            onClick={() => goToPage(currentPage - 1)}
+            disabled={currentPage <= 1}
+            className="p-1 rounded text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+            title="Previous page"
+          >
+            <ChevronLeftIcon className="w-4 h-4" />
+          </button>
+          <input
+            type="text"
+            value={pageInput}
+            onChange={(e) => setPageInput(e.target.value.replace(/[^0-9]/g, ''))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                const parsed = parseInt(pageInput, 10);
+                if (parsed >= 1 && parsed <= totalPages) goToPage(parsed);
+                else setPageInput(String(currentPage));
+              }
+            }}
+            onBlur={() => setPageInput(String(currentPage))}
+            className="w-10 text-center text-xs font-mono border border-slate-300 rounded py-0.5 text-slate-800 focus:border-accent-600 focus:outline-none"
+            aria-label="Current page"
+          />
+          <span className="text-xs text-slate-500 font-mono">/ {totalPages}</span>
+          <button
+            type="button"
+            onClick={() => goToPage(currentPage + 1)}
+            disabled={currentPage >= totalPages}
+            className="p-1 rounded text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+            title="Next page"
+          >
+            <ChevronRightIcon className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Zoom group */}
+        <div className="flex items-center gap-1 pr-2 border-r border-slate-200">
+          <button
+            type="button"
+            onClick={zoomOut}
+            className="w-6 h-6 rounded text-slate-700 hover:bg-slate-100 text-sm font-medium leading-none"
+            title="Zoom out (Ctrl+-)"
+          >
+            −
+          </button>
+          <select
+            value={zoomMode === 'custom' ? String(zoomScale) : zoomMode}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === 'fit-width' || v === 'fit-page') {
+                setZoomMode(v);
+              } else {
+                setZoomMode('custom');
+                setZoomScale(parseFloat(v));
+              }
+            }}
+            className="text-xs border border-slate-300 rounded px-1.5 py-0.5 bg-white text-slate-700 focus:border-accent-600 focus:outline-none tabular-nums"
+            aria-label="Zoom level"
+          >
+            <option value="fit-width">Fit Width ({zoomPercent}%)</option>
+            <option value="fit-page">Fit Page ({zoomPercent}%)</option>
+            {ZOOM_STEPS.map((z) => (
+              <option key={z} value={String(z)}>
+                {Math.round(z * 100)}%
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={zoomIn}
+            className="w-6 h-6 rounded text-slate-700 hover:bg-slate-100 text-sm font-medium leading-none"
+            title="Zoom in (Ctrl+=)"
+          >
+            +
+          </button>
+        </div>
+
+        {/* View mode toggle */}
+        <div className="inline-flex rounded-md bg-slate-100 p-0.5 text-[11px] font-medium mr-1">
+          <button
+            type="button"
+            onClick={() => setViewMode('scroll')}
+            className={`px-2 py-0.5 rounded transition ${
+              viewMode === 'scroll' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            }`}
+          >
+            Scroll
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode('single');
+              setZoomMode('fit-page');
+            }}
+            className={`px-2 py-0.5 rounded transition ${
+              viewMode === 'single' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            }`}
+          >
+            Single
+          </button>
+        </div>
+
+        <div className="flex-1" />
+
+        {/* Right actions: Highlights drawer, Pause, Fullscreen, Pop-out */}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowHighlightsPanel((p) => !p)}
+            className={`px-2 py-1 rounded text-xs font-medium transition ${
+              showHighlightsPanel
+                ? 'bg-amber-100 text-amber-900'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            Highlights ({highlights.length})
+          </button>
+
+          {cohortId && (
+            <button
+              type="button"
+              onClick={handleTogglePause}
+              className={`px-2 py-1 rounded text-xs font-medium transition ${
+                isPaused
+                  ? 'bg-amber-500 text-white hover:bg-amber-600'
+                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+              }`}
+              title={isPaused ? 'Resume pace timer' : 'Pause timer during break or Q&A'}
+            >
+              {isPaused ? 'Paused' : 'Tracking'}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="px-2.5 h-8 rounded bg-brand-700 hover:bg-brand-600 text-xs text-brand-100 transition"
-            title="Toggle Fullscreen"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs text-slate-700 hover:bg-slate-100 transition"
+            title="Toggle fullscreen"
           >
-            {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+            <FullscreenIcon className="w-3.5 h-3.5" />
+            {isFullscreen ? 'Exit' : 'Fullscreen'}
           </button>
+
           <button
             type="button"
-            onClick={enterFullscreenApp}
-            className="px-2.5 h-8 rounded bg-brand-700 hover:bg-brand-600 text-xs text-brand-100 transition"
-            title="Open in Presentation Window"
+            onClick={() => setShowModePicker(true)}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0f172a] text-white text-xs font-medium hover:bg-accent-600 transition"
+            title="Detect projector & start presentation"
           >
-            Pop-out Window
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-8 h-8 rounded bg-red-600 hover:bg-red-700 flex items-center justify-center text-white transition"
-            title="Close"
-          >
-            ×
+            <ExternalWindowIcon className="w-3.5 h-3.5" />
+            Present Mode
           </button>
         </div>
       </div>
 
-      {/* PDF viewer area */}
-      <div
-        ref={containerRef}
-        className="relative flex-1 flex items-center justify-center p-4 overflow-hidden bg-brand-900"
-      >
-        <canvas
-          ref={canvasRef}
-          className="rounded bg-white shadow-lg"
-        />
-        {isRendering && (
-          <div className="absolute top-3 right-4 px-2.5 py-1 rounded bg-brand-800/80 text-xs text-brand-200">
-            Rendering…
+      {/* Main workspace: PDF canvas area + optional highlights sidebar */}
+      <div className="flex-1 min-h-0 flex relative overflow-hidden">
+        <div
+          ref={viewportRef}
+          onWheel={handleWheel}
+          className={`flex-1 overflow-auto p-5 select-text ${
+            viewMode === 'single' ? 'flex items-center justify-center' : 'space-y-4'
+          }`}
+        >
+          {viewMode === 'scroll' ? (
+            pageSizes.map((size, idx) => {
+              const pageNum = idx + 1;
+              return (
+                <PdfPageView
+                  key={`${deckId}-${pageNum}`}
+                  pdf={pdfDoc}
+                  pageNumber={pageNum}
+                  scale={effectiveScale}
+                  baseWidth={size.width}
+                  baseHeight={size.height}
+                  toolMode={toolMode}
+                  highlightColor={highlightColor}
+                  highlights={highlights.filter((h) => h.pageNumber === pageNum)}
+                  onCreateHighlight={(p, t, r, c) => void handleCreateHighlight(p, t, r, c)}
+                  onVisibilityChange={handleVisibilityChange}
+                  lazy
+                  pageRef={(el) => {
+                    if (el) pageElementsRef.current.set(pageNum, el);
+                    else pageElementsRef.current.delete(pageNum);
+                  }}
+                />
+              );
+            })
+          ) : (
+            <PdfPageView
+              key={`${deckId}-${currentPage}-single`}
+              pdf={pdfDoc}
+              pageNumber={currentPage}
+              scale={effectiveScale}
+              baseWidth={activePageSize.width}
+              baseHeight={activePageSize.height}
+              toolMode={toolMode}
+              highlightColor={highlightColor}
+              highlights={highlights.filter((h) => h.pageNumber === currentPage)}
+              onCreateHighlight={(p, t, r, c) => void handleCreateHighlight(p, t, r, c)}
+            />
+          )}
+        </div>
+
+        {/* Highlights drawer */}
+        {showHighlightsPanel && (
+          <aside className="w-72 shrink-0 bg-white border-l border-[#d0d9e4] flex flex-col select-text">
+            <div className="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-900">
+                Highlights ({highlights.length})
+              </span>
+              <span className="text-[10px] text-slate-500">
+                {cohortId ? 'Saved locally' : 'Session only'}
+              </span>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3 space-y-2">
+              {highlights.length === 0 ? (
+                <p className="text-xs text-slate-500 text-center py-8">
+                  Switch to <strong>Highlight</strong> mode and drag over any text to save it here.
+                </p>
+              ) : (
+                highlights.map((hl) => (
+                  <div
+                    key={hl.id}
+                    className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => goToPage(hl.pageNumber)}
+                        className="inline-flex items-center gap-1.5 text-[11px] font-medium text-accent-700 hover:underline"
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-full border border-slate-300"
+                          style={{ backgroundColor: hl.color }}
+                        />
+                        Page {hl.pageNumber}
+                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void navigator.clipboard.writeText(hl.text);
+                            showToast('Highlight text copied');
+                          }}
+                          className="p-1 text-slate-400 hover:text-slate-700"
+                          title="Copy text"
+                        >
+                          <CopyIcon className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteHighlight(hl.id)}
+                          className="p-1 text-slate-400 hover:text-red-600"
+                          title="Delete highlight"
+                        >
+                          <TrashIcon className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-700 line-clamp-4">{hl.text}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          </aside>
+        )}
+
+        {/* Toast feedback */}
+        {toast && (
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-[#0f172a]/90 text-white text-xs shadow-lg pointer-events-none z-20">
+            {toast}
           </div>
         )}
-        {/* Page navigation overlay */}
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-white/95 backdrop-blur px-4 py-2 rounded-full shadow-lg">
-          <button
-            type="button"
-            onClick={() => void navigateToPage(currentPage - 1)}
-            disabled={currentPage <= 1}
-            className="w-8 h-8 rounded-full bg-brand-900 text-white flex items-center justify-center hover:bg-brand-700 disabled:opacity-40 transition"
-            aria-label="Previous slide"
-          >
-            ←
-          </button>
-          <span className="text-xs text-brand-900 font-semibold font-mono min-w-[56px] text-center">
-            {currentPage} / {totalPages}
+      </div>
+
+      {/* WPS-style bottom status bar */}
+      <div className="h-7 px-3 bg-white border-t border-[#d0d9e4] flex items-center justify-between text-[11px] text-slate-500 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="truncate font-medium text-slate-700">{deckName}</span>
+          <span>
+            {deck && deck.totalSlides > 0 ? `${deck.totalSlides} pages` : `${totalPages} pages`}
           </span>
-          <button
-            type="button"
-            onClick={() => void navigateToPage(currentPage + 1)}
-            disabled={currentPage >= totalPages || totalPages === 0}
-            className="w-8 h-8 rounded-full bg-brand-900 text-white flex items-center justify-center hover:bg-brand-700 disabled:opacity-40 transition"
-            aria-label="Next slide"
-          >
-            →
-          </button>
+          {!cohortId && <span className="text-slate-400">Standalone (read-only PDF)</span>}
+        </div>
+        <div className="flex items-center gap-3 shrink-0 font-mono">
+          <span>
+            Page {currentPage} / {totalPages}
+          </span>
+          <span>{zoomPercent}%</span>
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="h-10 px-4 bg-brand-800 border-t border-brand-700 flex items-center justify-between text-xs text-brand-400 shrink-0">
-        <span>
-          {deck && deck.totalSlides > 0 ? `${deck.totalSlides} pages` : totalPages > 0 ? `${totalPages} pages` : 'Unknown pages'}
-        </span>
-        <span>Arrow keys / Space / PageUp &amp; PageDown / Home / End</span>
-      </div>
+      <PresentationModeModal
+        open={showModePicker}
+        deckName={deckName}
+        onClose={() => setShowModePicker(false)}
+        onSelectMode={(mode, displayId) => {
+          setShowModePicker(false);
+          onEnterFullscreen(deckId, deckName, filePath, cohortId, { mode, displayId });
+        }}
+      />
     </div>
   );
 }

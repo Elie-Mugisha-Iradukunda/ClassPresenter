@@ -17,6 +17,7 @@
       overflow: hidden;
       background-color: #000;
       color: #fff;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
     }
     #pdf-container {
       width: 100%;
@@ -24,12 +25,49 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      overflow: auto;
     }
     #pdf-canvas {
       max-width: 100%;
       max-height: 100%;
       object-fit: contain;
+    }
+    .hud {
+      transition: opacity 0.2s ease;
+    }
+    body.hud-hidden .hud {
+      opacity: 0;
+      pointer-events: none;
+    }
+    body.hud-hidden {
+      cursor: none;
+    }
+    #page-info {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      z-index: 100;
+    }
+    #page-jump-input {
+      display: none;
+      width: 52px;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 4px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      text-align: center;
+      outline: none;
+      padding: 1px 4px;
     }
     #controls {
       position: absolute;
@@ -37,52 +75,95 @@
       left: 50%;
       transform: translateX(-50%);
       display: flex;
-      gap: 20px;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(10px);
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
       z-index: 100;
     }
     .btn {
-      background: rgba(255, 255, 255, 0.8);
-      color: #000;
-      border: none;
-      padding: 12px 24px;
-      border-radius: 6px;
-      font-size: 16px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
       cursor: pointer;
+      transition: background 0.15s ease;
     }
     .btn:hover {
-      background: #fff;
+      background: rgba(255, 255, 255, 0.25);
     }
-    #page-info {
-      position: absolute;
-      top: 20px;
-      right: 20px;
-      background: rgba(0, 0, 0, 0.7);
-      color: #fff;
-      padding: 10px 20px;
-      border-radius: 6px;
-      font-family: monospace;
+    .btn.active {
+      background: #0284c7;
+      border-color: #38bdf8;
     }
     .controls-hint {
       position: absolute;
-      bottom: 20px;
+      bottom: 24px;
       right: 20px;
-      color: rgba(255, 255, 255, 0.6);
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 11px;
+      z-index: 100;
+    }
+    #blank-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      z-index: 90;
+    }
+    #blank-overlay.black {
+      display: block;
+      background: #000;
+    }
+    #blank-overlay.white {
+      display: block;
+      background: #fff;
+    }
+    #toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      padding: 7px 16px;
+      border-radius: 999px;
       font-size: 12px;
-      font-family: monospace;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 120;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    #toast.show {
+      opacity: 1;
     }
   </style>
 </head>
-<body>
+<body class="hud-hidden">
   <div id="pdf-container">
     <canvas id="pdf-canvas"></canvas>
   </div>
-  <div id="page-info">Page <span id="current-page">1</span> / <span id="total-pages">0</span></div>
-  <div class="controls-hint">
-    Arrow Keys / Space / Clicker &bull; Esc to Exit
+  <div id="blank-overlay"></div>
+  <div id="toast"></div>
+  <div id="page-info" class="hud" title="Click to jump to slide">
+    <span id="current-page">1</span><input id="page-jump-input" type="text" aria-label="Jump to page" /> / <span id="total-pages">0</span>
   </div>
-  <div id="controls">
-    <button id="btn-prev" class="btn">Previous</button>
+  <div class="controls-hint hud">
+    C/H Hide Controls &bull; B Black &bull; W White &bull; Esc Exit
+  </div>
+  <div id="controls" class="hud">
+    <button id="btn-prev" class="btn">Prev</button>
     <button id="btn-next" class="btn">Next</button>
+    <button id="btn-black" class="btn" title="Blackout screen (B)">Black</button>
+    <button id="btn-white" class="btn" title="Whiteout screen (W)">White</button>
+    <button id="btn-hide" class="btn" title="Hide controls (C)">Hide</button>
+    <button id="btn-exit" class="btn" title="Exit (Esc)">Exit</button>
   </div>
 
   <script type="module" src="./pdf.js/pdf.mjs"></script>

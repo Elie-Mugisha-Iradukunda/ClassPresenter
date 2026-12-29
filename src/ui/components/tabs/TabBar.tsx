@@ -1,5 +1,14 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
-import type { Tab, TabType, defaultTabTitle, generateTabId } from './tab-types';
+import { useState, useCallback, useEffect } from 'react';
+import type { Tab } from './tab-types';
+import {
+  CalendarIcon,
+  ClipboardIcon,
+  ClockIcon,
+  FilePdfIcon,
+  HomeIcon,
+  PlusIcon,
+  UsersIcon,
+} from '../common/Icons';
 
 interface TabBarProps {
   tabs: Tab[];
@@ -11,8 +20,63 @@ interface TabBarProps {
 
 const FIRST_HOME_TAB_ID = 'home-1';
 
-function isHomeTab(tab: Tab): boolean {
-  return tab.type === 'home';
+function TabTypeBadge({ type }: { type: Tab['type'] }) {
+  switch (type) {
+    case 'home':
+      return (
+        <span className="w-5 h-5 rounded-[5px] bg-[#0f172a] text-white flex items-center justify-center shrink-0">
+          <HomeIcon className="w-3 h-3" />
+        </span>
+      );
+    case 'presentation':
+      return (
+        <span className="px-1 h-[18px] rounded-[3px] bg-[#dc2626] text-white text-[9px] font-bold tracking-tight flex items-center justify-center shrink-0">
+          PDF
+        </span>
+      );
+    case 'cohort':
+      return (
+        <span className="w-4 h-4 rounded-[4px] bg-[#0284c7] text-white flex items-center justify-center shrink-0">
+          <UsersIcon className="w-2.5 h-2.5" />
+        </span>
+      );
+    case 'cohorts':
+      return (
+        <span className="w-4 h-4 rounded-[4px] bg-[#334155] text-white flex items-center justify-center shrink-0">
+          <UsersIcon className="w-2.5 h-2.5" />
+        </span>
+      );
+    case 'cohort-form':
+      return (
+        <span className="w-4 h-4 rounded-[4px] bg-[#0f766e] text-white flex items-center justify-center shrink-0">
+          <PlusIcon className="w-2.5 h-2.5" />
+        </span>
+      );
+    case 'assignments':
+      return (
+        <span className="w-4 h-4 rounded-[4px] bg-[#d97706] text-white flex items-center justify-center shrink-0">
+          <ClipboardIcon className="w-2.5 h-2.5" />
+        </span>
+      );
+    case 'schedule':
+      return (
+        <span className="w-4 h-4 rounded-[4px] bg-[#2563eb] text-white flex items-center justify-center shrink-0">
+          <CalendarIcon className="w-2.5 h-2.5" />
+        </span>
+      );
+    case 'pace':
+      return (
+        <span className="w-4 h-4 rounded-[4px] bg-[#7c3aed] text-white flex items-center justify-center shrink-0">
+          <ClockIcon className="w-2.5 h-2.5" />
+        </span>
+      );
+    default:
+      return (
+        <span className="w-4 h-4 rounded-[4px] bg-brand-600 text-white flex items-center justify-center shrink-0">
+          <FilePdfIcon className="w-2.5 h-2.5" />
+        </span>
+      );
+  }
 }
 
 export function TabBar({
@@ -22,7 +86,6 @@ export function TabBar({
   onTabClose,
   onAddTab,
 }: TabBarProps) {
-  const tabListRef = useRef<HTMLDivElement>(null);
   const [isMaximized, setIsMaximized] = useState(false);
 
   const electronAPI = window.electronAPI;
@@ -34,7 +97,6 @@ export function TabBar({
   const cycleTabs = useCallback(
     (direction: 1 | -1) => {
       if (tabs.length === 0) return;
-
       const currentIndex = tabs.findIndex((t) => t.id === activeTabId);
       const nextIndex = (currentIndex + direction + tabs.length) % tabs.length;
       onTabClick(tabs[nextIndex].id);
@@ -55,18 +117,6 @@ export function TabBar({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [cycleTabs]);
 
-  const handleScrollLeft = () => {
-    if (tabListRef.current) {
-      tabListRef.current.scrollBy({ left: -200, behavior: 'smooth' });
-    }
-  };
-
-  const handleScrollRight = () => {
-    if (tabListRef.current) {
-      tabListRef.current.scrollBy({ left: 200, behavior: 'smooth' });
-    }
-  };
-
   const handleMinimize = async () => {
     await electronAPI.windowMinimize();
   };
@@ -85,136 +135,130 @@ export function TabBar({
   };
 
   const handleTabClose = (tabId: string) => {
-    const tab = tabs.find((t) => t.id === tabId);
-    // The first home tab (with the logo) can never be closed
-    if (tab && isHomeTab(tab) && tab.id === FIRST_HOME_TAB_ID) {
-      return;
-    }
-    // If this is the last tab, close the whole app
+    if (tabId === FIRST_HOME_TAB_ID) return;
     if (tabs.length <= 1) {
-      handleClose();
+      void handleClose();
       return;
     }
     onTabClose(tabId);
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-brand-900 border-b border-brand-700 app-drag">
-      <div className="flex items-center justify-between h-12 px-4">
-        {/* Tab strip (draggable) */}
-        <div
-          ref={tabListRef}
-          className="flex items-center gap-1 overflow-x-auto scrollbar-hide flex-1 app-drag"
-        >
-          {tabs.map((tab) => {
-            const isActive = tab.id === activeTabId;
-            const tabIsHome = isHomeTab(tab);
-            const isFirstHome = tab.id === FIRST_HOME_TAB_ID;
-            const isClosable = !isFirstHome;
-            return (
-              <div
-                key={tab.id}
-                className="flex items-center gap-1 relative app-no-drag"
-              >
+    <header
+      className="fixed top-0 left-0 right-0 z-50 h-10 bg-[#e6ecf3] border-b border-[#d0d9e4] flex items-end select-none app-drag"
+      onDoubleClick={() => void handleMaximize()}
+    >
+      {/* WPS-style connected tab strip */}
+      <div className="flex items-end gap-0.5 overflow-x-auto scrollbar-hide flex-1 h-full pl-2 pt-1.5 pr-2">
+        {tabs.map((tab, idx) => {
+          const isActive = tab.id === activeTabId;
+          const isFirstHome = tab.id === FIRST_HOME_TAB_ID;
+          const isClosable = !isFirstHome;
+          const nextIsActive = tabs[idx + 1]?.id === activeTabId;
+
+          return (
+            <div
+              key={tab.id}
+              onClick={() => onTabClick(tab.id)}
+              onAuxClick={(e) => {
+                if (e.button === 1 && isClosable) {
+                  e.preventDefault();
+                  handleTabClose(tab.id);
+                }
+              }}
+              role="tab"
+              aria-selected={isActive}
+              title={tab.title}
+              className={`group relative flex items-center gap-2 h-full px-3 text-[12.5px] cursor-pointer transition-colors app-no-drag shrink-0 ${
+                isFirstHome ? 'min-w-[44px]' : 'max-w-[220px]'
+              } ${
+                isActive
+                  ? 'bg-white text-slate-900 font-medium rounded-t-lg border border-[#d0d9e4] border-b-white -mb-px z-10 shadow-[0_-1px_3px_rgba(15,23,42,0.04)]'
+                  : 'text-slate-600 hover:bg-[#dce4ee] hover:text-slate-900 rounded-t-lg'
+              }`}
+            >
+              <TabTypeBadge type={tab.type} />
+              <span className="truncate">{isFirstHome ? 'Home' : tab.title}</span>
+
+              {isClosable && (
                 <button
-                  onClick={() => onTabClick(tab.id)}
-                  className={`flex items-center gap-2 px-3 py-2 text-sm rounded-md transition-all duration-200 ${
-                    isActive
-                      ? 'bg-brand-800 text-brand-50 border-b-2 border-b-accent-500 shadow-md'
-                      : 'text-brand-400 hover:text-brand-50 hover:bg-brand-800/30'
-                  } app-no-drag`}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleTabClose(tab.id);
+                  }}
+                  className={`w-4 h-4 rounded flex items-center justify-center text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition shrink-0 ${
+                    isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                  }`}
+                  aria-label={`Close ${tab.title}`}
                 >
-                  {tabIsHome ? (
-                    <>
-                      <div className="w-5 h-5 rounded bg-accent-500 flex items-center justify-center text-brand-900 font-bold text-xs">
-                        C
-                      </div>
-                      <span className="text-brand-50 font-semibold text-sm tracking-tight">
-                        Class Progress Presenter
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      {tab.type === 'cohort' ? (
-                        <div className="w-3 h-3 rounded-full bg-brand-500" />
-                      ) : tab.type === 'cohorts' ? (
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 008 0z" />
-                        </svg>
-                      ) : tab.type === 'cohort-form' ? (
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                        </svg>
-                      ) : tab.type === 'presentation' ? (
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1.05a17 17 0 010 2.1v1.05a17 17 0 010 2.1v1.05a17 17 0 010 2.1v1.05a17 17 0 010 2.1v1.05" />
-                        </svg>
-                      ) : (
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                        </svg>
-                      )}
-                      <span className="truncate max-w-[200px] app-no-drag">{tab.title}</span>
-                    </>
-                  )}
+                  <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 6l12 12M18 6L6 18" />
+                  </svg>
                 </button>
-                {isClosable && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleTabClose(tab.id);
-                    }}
-                    className="w-5 h-5 rounded-full bg-brand-700 text-brand-400 hover:bg-brand-600 hover:text-white flex items-center justify-center text-xs transition ml-1 app-no-drag"
-                    aria-label={`Close ${tab.title}`}
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-            );
-          })}
+              )}
 
-          {/* Add tab button — opens a new welcome page */}
-          <button
-            onClick={() => onAddTab()}
-            className="flex items-center justify-center w-8 h-8 rounded-md bg-brand-800 text-brand-400 hover:bg-brand-700 hover:text-brand-50 transition ml-1 app-no-drag"
-            aria-label="New tab"
-            title="New tab (+)"
-          >
-            +
-          </button>
-        </div>
+              {!isActive && !nextIsActive && idx < tabs.length - 1 && (
+                <span className="absolute right-0 top-2 bottom-2 w-px bg-[#c4cfdc]" />
+              )}
+            </div>
+          );
+        })}
 
-        {/* Window controls on the far right */}
-        <div className="flex items-center gap-0 app-no-drag">
-          <button
-            onClick={handleMinimize}
-            className="w-10 h-12 flex items-center justify-center text-brand-400 hover:bg-brand-800 hover:text-brand-50 transition app-no-drag"
-            title="Minimize"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+        {/* New tab (+) button */}
+        <button
+          type="button"
+          onClick={onAddTab}
+          className="flex items-center justify-center w-7 h-7 mb-0.5 ml-1 rounded-md text-slate-600 hover:bg-[#d7e0ea] hover:text-slate-900 transition app-no-drag shrink-0"
+          aria-label="New tab"
+          title="Home / New tab"
+        >
+          <PlusIcon className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {/* Windows-style frameless window controls */}
+      <div className="flex items-center h-full app-no-drag shrink-0">
+        <button
+          type="button"
+          onClick={() => void handleMinimize()}
+          className="w-11 h-full flex items-center justify-center text-slate-600 hover:bg-[#d4dde8] hover:text-slate-900 transition"
+          title="Minimize"
+          aria-label="Minimize window"
+        >
+          <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 12 12">
+            <path d="M1 6h10" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleMaximize()}
+          className="w-11 h-full flex items-center justify-center text-slate-600 hover:bg-[#d4dde8] hover:text-slate-900 transition"
+          title={isMaximized ? 'Restore Down' : 'Maximize'}
+          aria-label={isMaximized ? 'Restore window' : 'Maximize window'}
+        >
+          {isMaximized ? (
+            <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={1.4} viewBox="0 0 12 12">
+              <rect x="1.5" y="3.5" width="7" height="7" />
+              <path d="M3.5 3.5v-2h7v7h-2" />
             </svg>
-          </button>
-          <button
-            onClick={handleMaximize}
-            className="w-10 h-12 flex items-center justify-center text-brand-400 hover:bg-brand-800 hover:text-brand-50 transition app-no-drag"
-            title={isMaximized ? 'Restore Down' : 'Maximize'}
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4M4 8l5-5m11 4l-5 5" />
+          ) : (
+            <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={1.4} viewBox="0 0 12 12">
+              <rect x="1.5" y="1.5" width="9" height="9" />
             </svg>
-          </button>
-          <button
-            onClick={handleClose}
-            className="w-10 h-12 flex items-center justify-center text-brand-400 hover:bg-red-600 hover:text-white transition app-no-drag"
-            title="Close"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleClose()}
+          className="w-11 h-full flex items-center justify-center text-slate-600 hover:bg-[#e81123] hover:text-white transition"
+          title="Close"
+          aria-label="Close window"
+        >
+          <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 12 12">
+            <path d="M2 2l8 8M10 2l-8 8" />
+          </svg>
+        </button>
       </div>
     </header>
   );

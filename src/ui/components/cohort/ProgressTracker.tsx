@@ -4,6 +4,7 @@ import type { TimingEventType } from '../../../domain/timing/timing-event.entity
 import { ProgressRepositoryIpc } from '../../../adapters/ipc/progress.ipc';
 import { TimingEventRepositoryIpc } from '../../../adapters/ipc/timing.ipc';
 import { DeckRepositoryIpc } from '../../../adapters/ipc/deck.ipc';
+import { PresentationModeModal } from '../presenter/PresentationModeModal';
 
 const progressRepo = new ProgressRepositoryIpc();
 const timingRepo = new TimingEventRepositoryIpc();
@@ -21,6 +22,8 @@ export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
   const [savedProgress, setSavedProgress] = useState<Progress | null>(null);
   const [isAutoTracking, setIsAutoTracking] = useState(false);
   const [message, setMessage] = useState('');
+  const [showModePicker, setShowModePicker] = useState(false);
+  const [pickerDeck, setPickerDeck] = useState<{ filePath: string; name: string } | null>(null);
   const isTrackingRef = useRef(false);
   const lastSlideTimeRef = useRef<number | null>(null);
 
@@ -82,7 +85,8 @@ export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
     try {
       const deck = await deckRepo.get(deckId);
       if (deck && deck.filePath) {
-        await window.electronAPI.pdfOpenPresentation(deck.filePath, deckId, cohortId);
+        setPickerDeck({ filePath: deck.filePath, name: deck.name });
+        setShowModePicker(true);
       } else {
         setMessage('This material has no file on disk. Please re-import it using "+ Import PDF".');
       }
@@ -266,6 +270,20 @@ export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
         </div>
       </div>
       {message && <p className="mt-4 text-brand-600 text-sm">{message}</p>}
+      <PresentationModeModal
+        open={showModePicker}
+        deckName={pickerDeck?.name ?? deckId}
+        onClose={() => setShowModePicker(false)}
+        onSelectMode={(mode, displayId) => {
+          setShowModePicker(false);
+          if (pickerDeck) {
+            void window.electronAPI.pdfOpenPresentation(pickerDeck.filePath, deckId, cohortId, {
+              mode,
+              displayId,
+            });
+          }
+        }}
+      />
     </div>
   );
 }

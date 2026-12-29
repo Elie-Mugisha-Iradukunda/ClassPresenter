@@ -1,6 +1,15 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, type DragEvent } from 'react';
 import { CohortRepositoryIpc } from '../../../adapters/ipc/cohort.ipc';
 import { DeckRepositoryIpc } from '../../../adapters/ipc/deck.ipc';
+import {
+  ChevronLeftIcon,
+  FilePdfIcon,
+  MoonIcon,
+  SunIcon,
+  TrashIcon,
+  UploadIcon,
+  WeekendIcon,
+} from '../common/Icons';
 
 const cohortRepo = new CohortRepositoryIpc();
 const deckRepo = new DeckRepositoryIpc();
@@ -20,6 +29,7 @@ export function CohortFormTab({ onCohortCreated, onCancel }: CohortFormTabProps)
   const [startTime, setStartTime] = useState('');
   const [room, setRoom] = useState('');
   const [selectedFiles, setSelectedFiles] = useState<{ name: string; path: string }[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
   const [message, setMessage] = useState('');
   const [creating, setCreating] = useState(false);
 
@@ -31,6 +41,18 @@ export function CohortFormTab({ onCohortCreated, onCancel }: CohortFormTabProps)
         path,
       }));
       setSelectedFiles((prev) => [...prev, ...files]);
+    }
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const dropped = Array.from(e.dataTransfer.files)
+      .filter((f) => f.name.toLowerCase().endsWith('.pdf'))
+      .map((f) => ({ name: f.name, path: (f as File & { path?: string }).path || '' }))
+      .filter((f) => f.path);
+    if (dropped.length > 0) {
+      setSelectedFiles((prev) => [...prev, ...dropped]);
     }
   };
 
@@ -49,11 +71,12 @@ export function CohortFormTab({ onCohortCreated, onCancel }: CohortFormTabProps)
     setMessage('');
 
     try {
-      const baseId = name
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '') || 'cohort';
+      const baseId =
+        name
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'cohort';
 
       const existing = await cohortRepo.list();
       const existingIds = new Set(existing.map((c) => c.id));
@@ -76,7 +99,6 @@ export function CohortFormTab({ onCohortCreated, onCancel }: CohortFormTabProps)
         room: room.trim() || undefined,
       });
 
-      // Upload selected files after cohort is created
       if (selectedFiles.length > 0) {
         const filePaths = selectedFiles.map((f) => f.path);
         await deckRepo.importFiles(id, filePaths);
@@ -90,181 +112,173 @@ export function CohortFormTab({ onCohortCreated, onCancel }: CohortFormTabProps)
     }
   };
 
+  const typeMeta: Array<{ type: SessionType; icon: React.ReactNode }> = [
+    { type: 'Day', icon: <SunIcon className="w-5 h-5" /> },
+    { type: 'Evening', icon: <MoonIcon className="w-5 h-5" /> },
+    { type: 'Weekend', icon: <WeekendIcon className="w-5 h-5" /> },
+  ];
+
   return (
-    <div className="min-h-screen bg-brand-50 p-8">
-      <div className="max-w-2xl mx-auto">
-        <div className="flex items-center gap-3 mb-8">
+    <div className="flex-1 overflow-y-auto bg-[#f3f6fa] p-6">
+      <div className="max-w-2xl mx-auto pb-8">
+        <div className="flex items-center gap-3 mb-5">
           <button
             type="button"
             onClick={onCancel}
-            className="text-brand-600 hover:text-brand-900 hover:underline flex items-center gap-2 text-sm font-medium"
+            className="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 text-xs font-medium px-2 py-1 rounded-md hover:bg-white transition"
           >
-            ← Back to Home
+            <ChevronLeftIcon className="w-4 h-4" />
+            Back
           </button>
-          <h1 className="text-2xl font-bold text-brand-900">New Cohort</h1>
+          <h1 className="text-xl font-semibold text-slate-900">New Cohort</h1>
         </div>
 
-        <form onSubmit={handleCreate} className="bg-white p-8 rounded-2xl shadow border border-brand-200 space-y-6">
-          {/* Cohort Name */}
+        <form onSubmit={(e) => void handleCreate(e)} className="bg-white p-6 rounded-xl border border-[#d8e0ea] space-y-5">
           <div>
-            <label className="block text-sm font-medium text-brand-700 mb-2">
-              Cohort Name <span className="text-brand-500">*</span>
+            <label className="block text-xs font-medium text-slate-700 mb-1.5">
+              Cohort Name <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., Day Cohort 2027"
-              className="w-full border border-brand-300 rounded-xl px-4 py-3 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition"
+              placeholder="e.g., Year 4 Software Engineering (Day)"
+              className="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm focus:border-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-600/15 transition"
               autoFocus
             />
           </div>
 
-          {/* Session Type */}
           <div>
-            <label className="block text-sm font-medium text-brand-700 mb-3">
-              Session Type
-            </label>
-            <div className="grid grid-cols-3 gap-3">
-              {['Day', 'Evening', 'Weekend'].map((type) => (
+            <label className="block text-xs font-medium text-slate-700 mb-2">Session Type</label>
+            <div className="grid grid-cols-3 gap-2.5">
+              {typeMeta.map(({ type, icon }) => (
                 <button
                   key={type}
                   type="button"
-                  onClick={() => setSessionType(type as SessionType)}
-                  className={`flex flex-col items-center justify-center p-4 rounded-xl border ${
+                  onClick={() => setSessionType(type)}
+                  className={`flex flex-col items-center justify-center p-3.5 rounded-xl border transition ${
                     sessionType === type
-                      ? 'border-brand-500 bg-brand-50 text-brand-900'
-                      : 'border-brand-200 text-brand-600 hover:border-brand-400'
-                  } transition`}
+                      ? 'border-accent-600 bg-sky-50 text-accent-700'
+                      : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                  }`}
                 >
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center mb-2 ${
-                    sessionType === type ? 'bg-brand-500 text-white' : 'bg-brand-100 text-brand-600'
-                  }`}>
-                    {type === 'Day' ? '☀' : type === 'Evening' ? '🌙' : '🏷'}
-                  </div>
-                  <span className="text-sm font-medium">{type}</span>
+                  <span className="mb-1.5">{icon}</span>
+                  <span className="text-xs font-medium">{type}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Day Session (only for Day type) */}
           {sessionType === 'Day' && (
             <div>
-              <label className="block text-sm font-medium text-brand-700 mb-3">
-                When during the day?
-              </label>
-              <div className="flex gap-3">
-                {['morning', 'afternoon', 'all-day'].map((session) => (
+              <label className="block text-xs font-medium text-slate-700 mb-2">When during the day?</label>
+              <div className="flex gap-2">
+                {(['morning', 'afternoon', 'all-day'] as const).map((session) => (
                   <button
                     key={session}
                     type="button"
-                    onClick={() => setDaySession(session as DaySession)}
-                    className={`flex-1 px-4 py-3 rounded-xl border ${
+                    onClick={() => setDaySession(session)}
+                    className={`flex-1 px-3 py-2 rounded-lg border text-xs font-medium capitalize transition ${
                       daySession === session
-                        ? 'border-brand-500 bg-brand-50 text-brand-900'
-                        : 'border-brand-200 text-brand-600 hover:border-brand-400'
-                    } transition text-sm font-medium capitalize`}
+                        ? 'border-accent-600 bg-sky-50 text-accent-700'
+                        : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                    }`}
                   >
-                    {session}
+                    {session.replace('-', ' ')}
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Start Time (only for Evening and Weekend) */}
           {(sessionType === 'Evening' || sessionType === 'Weekend') && (
             <div>
-              <label className="block text-sm font-medium text-brand-700 mb-2">
-                Class starts at
-              </label>
+              <label className="block text-xs font-medium text-slate-700 mb-1.5">Class starts at</label>
               <input
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="w-full border border-brand-300 rounded-xl px-4 py-3 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition"
+                className="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:border-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-600/15 transition"
               />
-              <p className="text-xs text-brand-500 mt-1">
-                End time is optional — leave blank if not known
-              </p>
             </div>
           )}
 
-          {/* Room */}
           <div>
-            <label className="block text-sm font-medium text-brand-700 mb-2">
-              Room (optional)
-            </label>
+            <label className="block text-xs font-medium text-slate-700 mb-1.5">Room (optional)</label>
             <input
               type="text"
               value={room}
               onChange={(e) => setRoom(e.target.value)}
               placeholder="e.g., Room 205, Lecture Hall A"
-              className="w-full border border-brand-300 rounded-xl px-4 py-3 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition"
+              className="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:border-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-600/15 transition"
             />
-            <p className="text-xs text-brand-500 mt-1">
-              Room can change — this is just for reference
-            </p>
           </div>
 
-          {/* Starting Materials */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <label className="block text-sm font-medium text-brand-700">
-                Starting Materials (optional)
-              </label>
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            className={`rounded-xl border border-dashed p-4 transition ${
+              isDragging
+                ? 'border-accent-600 bg-sky-50'
+                : 'border-[#cbd5e1] bg-[#f8fafc]'
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                <UploadIcon className="w-4 h-4 text-slate-500" />
+                Starting PDF Materials (optional)
+              </div>
               <button
                 type="button"
-                onClick={handleSelectFiles}
-                className="text-sm text-brand-600 hover:text-brand-900 hover:underline"
+                onClick={() => void handleSelectFiles()}
+                className="text-xs text-accent-700 hover:underline font-medium"
               >
-                Select PDF files
+                Browse files
               </button>
             </div>
-            <p className="text-xs text-brand-500 mb-3">
-              Upload PDF files to use with this cohort. You can skip this and add materials later.
+            <p className="text-[11px] text-slate-500 mb-2">
+              Drag and drop PDF files here, or browse from your computer.
             </p>
-            {selectedFiles.length > 0 ? (
-              <div className="space-y-2">
+            {selectedFiles.length > 0 && (
+              <div className="space-y-1.5 mt-3">
                 {selectedFiles.map((file, index) => (
                   <div
-                    key={index}
-                    className="flex items-center justify-between p-2 rounded border border-brand-200 bg-brand-50"
+                    key={`${file.path}-${index}`}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded-md border border-slate-200 bg-white"
                   >
-                    <span className="text-sm text-brand-700 truncate max-w-[200px]">
-                      📄 {file.name}
+                    <span className="flex items-center gap-2 text-xs text-slate-700 truncate">
+                      <FilePdfIcon className="w-4 h-4 text-[#dc2626] shrink-0" />
+                      <span className="truncate">{file.name}</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => removeFile(index)}
-                      className="text-brand-400 hover:text-red-600 ml-2"
+                      className="p-1 text-slate-400 hover:text-red-600"
+                      title="Remove"
                     >
-                      Remove
+                      <TrashIcon className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 ))}
               </div>
-            ) : (
-              <div className="text-xs text-brand-400 italic">
-                No files selected
-              </div>
             )}
           </div>
 
-          <div className="pt-6">
-            <button
-              type="submit"
-              disabled={creating || !name.trim()}
-              className="w-full bg-brand-900 text-white px-6 py-3.5 rounded-xl hover:bg-brand-800 disabled:opacity-50 transition font-medium"
-            >
-              {creating ? 'Creating Cohort...' : 'Create Cohort'}
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={creating || !name.trim()}
+            className="w-full bg-[#0f172a] text-white px-5 py-2.5 rounded-lg hover:bg-[#1e293b] disabled:opacity-50 transition text-sm font-medium"
+          >
+            {creating ? 'Creating Cohort…' : 'Create Cohort'}
+          </button>
         </form>
 
         {message && (
-          <div className="mt-6 p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+          <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">
             {message}
           </div>
         )}

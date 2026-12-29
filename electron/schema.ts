@@ -68,6 +68,26 @@ export function createSchema(): void {
       created_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS pdf_highlights (
+      id          TEXT PRIMARY KEY,
+      cohort_id   TEXT NOT NULL REFERENCES cohorts(id) ON DELETE CASCADE,
+      deck_id     TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
+      page_number INTEGER NOT NULL,
+      color       TEXT NOT NULL DEFAULT '#fef08a',
+      text        TEXT NOT NULL,
+      rects_json  TEXT NOT NULL,
+      created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS slide_notes (
+      id          TEXT PRIMARY KEY,
+      deck_id     TEXT NOT NULL,
+      page_number INTEGER NOT NULL,
+      content     TEXT NOT NULL DEFAULT '',
+      updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (deck_id, page_number)
+    );
+
     CREATE TABLE IF NOT EXISTS sync_outbox (
       id          TEXT PRIMARY KEY,
       table_name  TEXT NOT NULL,
@@ -87,6 +107,8 @@ export function createSchema(): void {
     CREATE INDEX IF NOT EXISTS idx_schedules_cohort      ON schedules(cohort_id);
     CREATE INDEX IF NOT EXISTS idx_sync_outbox_unsynced  ON sync_outbox(synced_at) WHERE synced_at IS NULL;
     CREATE INDEX IF NOT EXISTS idx_decks_cohort          ON decks(cohort_id);
+    CREATE INDEX IF NOT EXISTS idx_pdf_highlights_deck   ON pdf_highlights(cohort_id, deck_id, page_number);
+    CREATE INDEX IF NOT EXISTS idx_slide_notes_deck      ON slide_notes(deck_id);
   `;
 
   database.exec(createTables);

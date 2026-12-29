@@ -1,18 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Schedule } from '../../../domain/schedules/schedule.entity';
-import { ScheduleRepositoryIpc } from '../../../adapters/ipc/schedule.ipc';
 import { DayOfWeek } from '../../../domain/schedules/schedule.entity';
+import { ScheduleRepositoryIpc } from '../../../adapters/ipc/schedule.ipc';
+import { scheduleDurationHours } from '../../utils/format';
+import { EditIcon, PlusIcon, TrashIcon } from '../common/Icons';
 
 const scheduleRepo = new ScheduleRepositoryIpc();
 
 const DAYS_OF_WEEK = [
-  { value: 0, label: 'Sunday' },
   { value: 1, label: 'Monday' },
   { value: 2, label: 'Tuesday' },
   { value: 3, label: 'Wednesday' },
   { value: 4, label: 'Thursday' },
   { value: 5, label: 'Friday' },
   { value: 6, label: 'Saturday' },
+  { value: 0, label: 'Sunday' },
 ];
 
 interface ScheduleManagerProps {
@@ -22,64 +24,70 @@ interface ScheduleManagerProps {
 export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     id: '',
     day_of_week: 1,
     start_time: '08:00',
     end_time: '10:00',
   });
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<{ text: string; kind: 'ok' | 'err' } | null>(null);
 
-  useEffect(() => {
-    loadSchedules();
-  }, [cohortId, scheduleRepo]);
+  const notify = useCallback((text: string, kind: 'ok' | 'err' = 'ok') => {
+    setMessage({ text, kind });
+    setTimeout(() => {
+      setMessage((prev) => (prev?.text === text ? null : prev));
+    }, 3200);
+  }, []);
 
   const loadSchedules = useCallback(async () => {
     try {
       const data = await scheduleRepo.listByCohort(cohortId);
       setSchedules(data);
     } catch (err) {
-      setMessage('Error loading schedules: ' + (err as Error).message);
+      notify('Error loading schedules: ' + (err as Error).message, 'err');
     }
-  }, [cohortId, scheduleRepo]);
+  }, [cohortId, notify]);
+
+  useEffect(() => {
+    void loadSchedules();
+  }, [loadSchedules]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.start_time || !formData.end_time) {
-      setMessage('Please enter both start and end time.');
+      notify('Please enter both start and end time.', 'err');
+      return;
+    }
+    if (scheduleDurationHours(formData.start_time, formData.end_time) <= 0) {
+      notify('End time must be after start time.', 'err');
       return;
     }
 
     try {
-      if (editingId) {
+      if (editingId && editingId !== 'new') {
         await scheduleRepo.update(editingId, {
           dayOfWeek: formData.day_of_week as DayOfWeek,
           startTime: formData.start_time,
           endTime: formData.end_time,
         });
-        setMessage('Schedule updated.');
+        notify('Schedule updated.');
       } else {
-        const newId = `sched-${Date.now()}`;
         await scheduleRepo.create({
-          id: newId,
+          id: `sched-${Date.now()}`,
           cohortId,
           dayOfWeek: formData.day_of_week as DayOfWeek,
           startTime: formData.start_time,
           endTime: formData.end_time,
         });
-        setMessage('Schedule created.');
+        notify('Schedule entry added.');
       }
 
-      setFormData({
-        id: '',
-        day_of_week: 1,
-        start_time: '08:00',
-        end_time: '10:00',
-      });
+      setFormData({ id: '', day_of_week: 1, start_time: '08:00', end_time: '10:00' });
       setEditingId(null);
       await loadSchedules();
     } catch (err) {
-      setMessage('Error saving schedule: ' + (err as Error).message);
+      notify('Error saving schedule: ' + (err as Error).message, 'err');
     }
   };
 
@@ -93,199 +101,187 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
     });
   };
 
-  const handleCancel = () => {
-    setEditingId(null);
-    setFormData({
-      id: '',
-      day_of_week: 1,
-      start_time: '08:00',
-      end_time: '10:00',
-    });
-  };
-
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this schedule entry?')) return;
     try {
       await scheduleRepo.delete(id);
-      setMessage('Schedule deleted.');
+      setConfirmDeleteId(null);
+      notify('Schedule entry deleted.');
       await loadSchedules();
     } catch (err) {
-      setMessage('Error deleting schedule: ' + (err as Error).message);
+      notify('Error deleting schedule: ' + (err as Error).message, 'err');
     }
   };
 
-  const getDayLabel = (dayOfWeek: DayOfWeek): string => {
-    const day = DAYS_OF_WEEK.find((d) => d.value === dayOfWeek);
-    return day ? day.label : 'Unknown';
-  };
+  const getDayLabel = (dayOfWeek: DayOfWeek): string =>
+    DAYS_OF_WEEK.find((d) => d.value === dayOfWeek)?.label ?? 'Unknown';
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow">
-      <div className="flex items-center justify-between mb-6">
+    <div className="bg-white rounded-xl border border-[#d8e0ea] p-5">
+      <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-xl font-semibold text-brand-900">Teaching Schedule</h2>
-          <p className="text-sm text-brand-600">
-            Weekly teaching schedule for this cohort
+          <h2 className="text-base font-semibold text-slate-900">Teaching Schedule</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Weekly recurring class sessions for this cohort.
           </p>
         </div>
         {!editingId && (
           <button
+            type="button"
             onClick={() => {
               setEditingId('new');
-              setFormData({
-                id: '',
-                day_of_week: 1,
-                start_time: '08:00',
-                end_time: '10:00',
-              });
+              setFormData({ id: '', day_of_week: 1, start_time: '08:00', end_time: '10:00' });
             }}
-            className="bg-brand-900 text-white px-4 py-2 rounded hover:bg-brand-800 transition text-sm"
+            className="inline-flex items-center gap-1 bg-[#0f172a] text-white px-3 py-1.5 rounded-lg hover:bg-[#1e293b] transition text-xs font-medium"
           >
-            + Add Schedule Entry
+            <PlusIcon className="w-3.5 h-3.5" />
+            Add Slot
           </button>
         )}
       </div>
 
       {editingId && (
-        <div className="mb-6 p-4 bg-brand-50 border border-brand-200 rounded-lg">
-          <h3 className="text-sm font-semibold text-brand-900 mb-3">
-            {editingId === 'new' ? 'New Schedule Entry' : 'Edit Schedule Entry'}
+        <form
+          onSubmit={(e) => void handleSubmit(e)}
+          className="mb-4 p-4 bg-[#f8fafc] border border-slate-200 rounded-lg space-y-3"
+        >
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+            {editingId === 'new' ? 'New Schedule Slot' : 'Edit Schedule Slot'}
           </h3>
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-brand-700 mb-1">
-                  Day of Week
-                </label>
-                <select
-                  className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
-                  value={formData.day_of_week}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      day_of_week: parseInt(e.target.value),
-                    })
-                  }
-                >
-                  {DAYS_OF_WEEK.map((d) => (
-                    <option key={d.value} value={d.value}>
-                      {d.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-brand-700 mb-1">
-                  Start Time
-                </label>
-                <input
-                  type="time"
-                  className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
-                  value={formData.start_time}
-                  onChange={(e) =>
-                    setFormData({ ...formData, start_time: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-brand-700 mb-1">
-                  End Time
-                </label>
-                <input
-                  type="time"
-                  className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
-                  value={formData.end_time}
-                  onChange={(e) =>
-                    setFormData({ ...formData, end_time: e.target.value })
-                  }
-                />
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                className="bg-brand-900 text-white px-4 py-2 rounded hover:bg-brand-800 transition text-sm"
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Day</label>
+              <select
+                className="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+                value={formData.day_of_week}
+                onChange={(e) =>
+                  setFormData({ ...formData, day_of_week: parseInt(e.target.value, 10) })
+                }
               >
-                {editingId === 'new' ? 'Create' : 'Save'}
-              </button>
-              <button
-                type="button"
-                onClick={handleCancel}
-                className="bg-brand-400 text-white px-4 py-2 rounded hover:bg-brand-500 transition text-sm"
-              >
-                Cancel
-              </button>
+                {DAYS_OF_WEEK.map((d) => (
+                  <option key={d.value} value={d.value}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
             </div>
-          </form>
-        </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Start</label>
+              <input
+                type="time"
+                className="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+                value={formData.start_time}
+                onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">End</label>
+              <input
+                type="time"
+                className="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+                value={formData.end_time}
+                onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
+              />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              className="bg-[#0f172a] text-white px-3.5 py-1.5 rounded-md hover:bg-[#1e293b] transition text-xs font-medium"
+            >
+              {editingId === 'new' ? 'Add' : 'Save Changes'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingId(null);
+                setFormData({ id: '', day_of_week: 1, start_time: '08:00', end_time: '10:00' });
+              }}
+              className="bg-slate-200 text-slate-700 px-3.5 py-1.5 rounded-md hover:bg-slate-300 transition text-xs font-medium"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
       )}
 
       {schedules.length === 0 && !editingId ? (
-        <p className="text-brand-600 text-center py-8">
-          No schedule entries for this cohort yet. Click "+ Add Schedule Entry" to create one.
+        <p className="text-xs text-slate-500 text-center py-6 bg-[#f8fafc] rounded-lg border border-dashed border-[#cbd5e1]">
+          No schedule slots for this cohort yet.
         </p>
       ) : (
-        <table className="w-full border-collapse border border-brand-200">
-          <thead>
-            <tr className="bg-brand-50 text-brand-600">
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Day</th>
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Start Time</th>
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">End Time</th>
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Duration</th>
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {schedules
-              .slice()
-              .sort(
-                (a, b) =>
-                  a.dayOfWeek - b.dayOfWeek ||
-                  a.startTime.localeCompare(b.startTime)
-              )
-              .map((s) => {
-                const start = new Date(`2000-01-01T${s.startTime}`);
-                const end = new Date(`2000-01-01T${s.endTime}`);
-                const durationMs = end.getTime() - start.getTime();
-                const durationHours = (durationMs / (1000 * 60 * 60)).toFixed(1);
-
-                return (
-                  <tr key={s.id} className="hover:bg-brand-50">
-                    <td className="border border-brand-200 px-4 py-2 text-sm font-medium">
-                      {getDayLabel(s.dayOfWeek)}
-                    </td>
-                    <td className="border border-brand-200 px-4 py-2 text-sm">
-                      {s.startTime}
-                    </td>
-                    <td className="border border-brand-200 px-4 py-2 text-sm">
-                      {s.endTime}
-                    </td>
-                    <td className="border border-brand-200 px-4 py-2 text-sm text-brand-600">
-                      {durationHours} hours
-                    </td>
-                    <td className="border border-brand-200 px-4 py-2 text-sm">
-                      <button
-                        onClick={() => handleEdit(s)}
-                        className="text-brand-600 hover:text-brand-800 underline underline-offset-4"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(s.id)}
-                        className="ml-3 text-red-600 hover:text-red-800 underline underline-offset-4"
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-          </tbody>
-        </table>
+        <div className="divide-y divide-slate-100">
+          {schedules
+            .slice()
+            .sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.startTime.localeCompare(b.startTime))
+            .map((s) => {
+              const durationHours = scheduleDurationHours(s.startTime, s.endTime);
+              const confirming = confirmDeleteId === s.id;
+              return (
+                <div key={s.id} className="py-2.5 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium text-slate-900">{getDayLabel(s.dayOfWeek)}</p>
+                    <p className="text-xs text-slate-500 font-mono">
+                      {s.startTime} – {s.endTime}{' '}
+                      <span className="font-sans text-slate-400">
+                        ({durationHours > 0 ? `${durationHours.toFixed(1)}h` : 'invalid'})
+                      </span>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {confirming ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(s.id)}
+                          className="px-2 py-1 rounded bg-red-600 text-white text-[11px] font-medium hover:bg-red-700"
+                        >
+                          Delete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="px-2 py-1 rounded bg-slate-100 text-slate-600 text-[11px] hover:bg-slate-200"
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(s)}
+                          className="p-1.5 rounded-md text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition"
+                          title="Edit schedule slot"
+                        >
+                          <EditIcon className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(s.id)}
+                          className="p-1.5 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
+                          title="Delete schedule slot"
+                        >
+                          <TrashIcon className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+        </div>
       )}
 
       {message && (
-        <p className="mt-4 text-brand-600 text-sm">{message}</p>
+        <p
+          className={`mt-3 text-xs px-3 py-1.5 rounded-md border ${
+            message.kind === 'err'
+              ? 'bg-red-50 text-red-700 border-red-200'
+              : 'bg-accent-100/60 text-accent-700 border-accent-600/20'
+          }`}
+        >
+          {message.text}
+        </p>
       )}
     </div>
   );

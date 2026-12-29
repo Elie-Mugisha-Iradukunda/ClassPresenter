@@ -2,10 +2,11 @@ import * as pdfjsLib from './pdf.js/pdf.mjs';
 
 const params = new URLSearchParams(window.location.search);
 const rawPath = params.get('filePath');
+const role = params.get('role') || 'single'; // 'single' | 'audience'
+const isAudienceOnly = role === 'audience';
 const initialSlideParam = Number.parseInt(params.get('initialSlide') || '1', 10);
 const initialSlide = Number.isFinite(initialSlideParam) && initialSlideParam >= 1 ? initialSlideParam : 1;
 
-// Convert a Windows filesystem path to a file:// URL that pdf.js can load.
 function toFileUrl(pathStr) {
   if (!pathStr) return pathStr;
   if (pathStr.startsWith('file://') || pathStr.startsWith('http://') || pathStr.startsWith('https://')) {
@@ -20,21 +21,84 @@ function toFileUrl(pathStr) {
 
 const pdfPath = toFileUrl(rawPath);
 const pdfCanvas = document.getElementById('pdf-canvas');
+const pageInfoEl = document.getElementById('page-info');
 const currentPageEl = document.getElementById('current-page');
+const pageJumpInput = document.getElementById('page-jump-input');
 const totalPagesEl = document.getElementById('total-pages');
 const btnPrev = document.getElementById('btn-prev');
 const btnNext = document.getElementById('btn-next');
+const btnBlack = document.getElementById('btn-black');
+const btnWhite = document.getElementById('btn-white');
+const btnHide = document.getElementById('btn-hide');
+const btnExit = document.getElementById('btn-exit');
+const blankOverlay = document.getElementById('blank-overlay');
+const toastEl = document.getElementById('toast');
 
 let pdfDoc = null;
 let currentPage = 1;
 let totalPages = 0;
 let isRendering = false;
 let pendingPage = null;
+let blankMode = null; // null | 'black' | 'white'
+let toastTimer = null;
 
-// Initialize pdf.js worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = './pdf.js/pdf.worker.mjs';
 
+function showToast(msg, durationMs = 2800) {
+  if (isAudienceOnly) return; // Never flash UI chrome on the projector during dual-screen mode
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastEl.classList.remove('show');
+  }, durationMs);
+}
+
+function toggleHud() {
+  if (isAudienceOnly) return;
+  document.body.classList.toggle('hud-hidden');
+}
+
+function applyBlankMode(mode) {
+  blankMode = mode;
+  blankOverlay.className = blankMode || '';
+  btnBlack.classList.toggle('active', blankMode === 'black');
+  btnWhite.classList.toggle('active', blankMode === 'white');
+}
+
+function toggleBlankMode(mode) {
+  const next = blankMode === mode ? null : mode;
+  applyBlankMode(next);
+  if (window.pdfAPI?.setBlankMode) {
+    window.pdfAPI.setBlankMode(next);
+  }
+  if (next) {
+    showToast(next === 'black' ? 'Screen blanked (B to resume)' : 'White screen (W to resume)');
+  }
+}
+
+function openJumpInput() {
+  if (totalPages === 0 || isAudienceOnly) return;
+  document.body.classList.remove('hud-hidden');
+  currentPageEl.style.display = 'none';
+  pageJumpInput.style.display = 'inline-block';
+  pageJumpInput.value = String(currentPage);
+  pageJumpInput.focus();
+  pageJumpInput.select();
+}
+
+function closeJumpInput(commit) {
+  if (pageJumpInput.style.display !== 'inline-block') return;
+  const val = Number.parseInt(pageJumpInput.value, 10);
+  pageJumpInput.style.display = 'none';
+  currentPageEl.style.display = 'inline';
+  if (commit && Number.isFinite(val) && val >= 1 && val <= totalPages) {
+    renderPage(val, true);
+  }
+}
+
 function showLoadError(message, fileUrl) {
+  document.body.classList.remove('hud-hidden');
   document.body.textContent = '';
 
   const container = document.createElement('div');
@@ -55,7 +119,7 @@ function showLoadError(message, fileUrl) {
   const closeBtn = document.createElement('button');
   closeBtn.textContent = 'Close';
   closeBtn.style.cssText =
-    'padding:10px 20px;background:#3b82f6;color:#fff;border:none;border-radius:6px;cursor:pointer;';
+    'padding:10px 20px;background:#0284c7;color:#fff;border:none;border-radius:6px;cursor:pointer;';
   closeBtn.addEventListener('click', () => window.close());
 
   container.append(heading, errP, fileP, closeBtn);
@@ -74,19 +138,25 @@ async function loadPdf(url) {
   totalPages = pdfDoc.numPages;
   totalPagesEl.textContent = String(totalPages);
   currentPage = Math.min(Math.max(1, initialSlide), totalPages);
-  await renderPage(currentPage);
+  await renderPage(currentPage, false);
+
+  if (!isAudienceOnly) {
+    const resumeMsg = currentPage > 1 ? `Resumed at slide ${currentPage} • ` : '';
+    showToast(`${resumeMsg}Press C for controls • Esc to exit`, 3200);
+  }
 }
 
-async function renderPage(num) {
+async function renderPage(num, notifyMain = true) {
   if (!pdfDoc) return;
+  const clamped = Math.min(Math.max(1, num), totalPages);
   if (isRendering) {
-    pendingPage = num;
+    pendingPage = { num: clamped, notifyMain };
     return;
   }
   isRendering = true;
 
   try {
-    const page = await pdfDoc.getPage(num);
+    const page = await pdfDoc.getPage(clamped);
     const devicePixelRatio = window.devicePixelRatio || 1;
     const baseViewport = page.getViewport({ scale: 1 });
     const fitScale = Math.min(
@@ -101,42 +171,85 @@ async function renderPage(num) {
     pdfCanvas.height = scaledViewport.height;
     pdfCanvas.width = scaledViewport.width;
 
-    const renderContext = {
+    await page.render({
       canvasContext: pdfCanvas.getContext('2d'),
       viewport: scaledViewport,
-    };
-    await page.render(renderContext).promise;
+    }).promise;
 
-    currentPage = num;
+    currentPage = clamped;
     currentPageEl.textContent = String(currentPage);
 
-    if (window.pdfAPI) {
+    if (notifyMain && window.pdfAPI) {
       window.pdfAPI.setCurrentSlide(currentPage);
     }
   } finally {
     isRendering = false;
-    if (pendingPage !== null && pendingPage !== currentPage) {
+    if (pendingPage !== null) {
       const next = pendingPage;
       pendingPage = null;
-      await renderPage(next);
-    } else {
-      pendingPage = null;
+      await renderPage(next.num, next.notifyMain);
     }
   }
 }
 
 function prevPage() {
+  if (blankMode) toggleBlankMode(blankMode);
   if (currentPage <= 1) return;
-  renderPage(currentPage - 1);
+  renderPage(currentPage - 1, true);
 }
 
 function nextPage() {
+  if (blankMode) toggleBlankMode(blankMode);
   if (currentPage >= totalPages) return;
-  renderPage(currentPage + 1);
+  renderPage(currentPage + 1, true);
 }
 
-// Keyboard navigation
+// Listen for remote commands from Presenter Console
+if (window.pdfAPI?.onGoToSlide) {
+  window.pdfAPI.onGoToSlide((slideNumber) => {
+    renderPage(slideNumber, false);
+  });
+}
+if (window.pdfAPI?.onBlankMode) {
+  window.pdfAPI.onBlankMode((mode) => {
+    applyBlankMode(mode);
+  });
+}
+
+pageInfoEl.addEventListener('click', openJumpInput);
+pageJumpInput.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Enter') closeJumpInput(true);
+  if (e.key === 'Escape') closeJumpInput(false);
+});
+pageJumpInput.addEventListener('blur', () => closeJumpInput(false));
+
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (pageJumpInput.style.display === 'inline-block') {
+      closeJumpInput(false);
+    } else if (blankMode) {
+      toggleBlankMode(blankMode);
+    } else {
+      window.close();
+    }
+    return;
+  }
+  if (e.key === 'c' || e.key === 'C' || e.key === 'h' || e.key === 'H') {
+    e.preventDefault();
+    toggleHud();
+    return;
+  }
+  if (e.key === 'b' || e.key === 'B') {
+    e.preventDefault();
+    toggleBlankMode('black');
+    return;
+  }
+  if (e.key === 'w' || e.key === 'W') {
+    e.preventDefault();
+    toggleBlankMode('white');
+    return;
+  }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
     e.preventDefault();
     prevPage();
@@ -145,34 +258,30 @@ document.addEventListener('keydown', (e) => {
     nextPage();
   } else if (e.key === 'Home') {
     e.preventDefault();
-    if (totalPages > 0) renderPage(1);
+    if (totalPages > 0) renderPage(1, true);
   } else if (e.key === 'End') {
     e.preventDefault();
-    if (totalPages > 0) renderPage(totalPages);
-  } else if (e.key === 'Escape') {
-    window.close();
+    if (totalPages > 0) renderPage(totalPages, true);
   }
 });
 
-// Button clicks
 btnPrev.addEventListener('click', prevPage);
 btnNext.addEventListener('click', nextPage);
+btnBlack.addEventListener('click', () => toggleBlankMode('black'));
+btnWhite.addEventListener('click', () => toggleBlankMode('white'));
+btnHide.addEventListener('click', () => document.body.classList.add('hud-hidden'));
+btnExit.addEventListener('click', () => window.close());
 
-// Window resize
 window.addEventListener('resize', () => {
-  if (pdfDoc) {
-    renderPage(currentPage);
-  }
+  if (pdfDoc) renderPage(currentPage, false);
 });
 
-// Load PDF
 if (pdfPath) {
   loadPdf(pdfPath);
 } else {
   showLoadError('No PDF file path provided.', '');
 }
 
-// Notify when window closes so main process flushes the final timing event
 window.addEventListener('beforeunload', () => {
   if (window.pdfAPI) {
     window.pdfAPI.presentationClosed();

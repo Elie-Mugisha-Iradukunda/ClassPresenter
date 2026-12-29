@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Assignment } from '../../../domain/assignments/assignment.entity';
 import { AssignmentRepositoryIpc } from '../../../adapters/ipc/assignment.ipc';
+import { formatShortDate } from '../../utils/format';
+import { EditIcon, PlusIcon, TrashIcon } from '../common/Icons';
 
 const assignmentRepo = new AssignmentRepositoryIpc();
 
@@ -11,6 +13,7 @@ interface AssignmentManagerProps {
 export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     id: '',
     title: '',
@@ -18,61 +21,65 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
     release_date: '',
     due_date: '',
   });
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<{ text: string; kind: 'ok' | 'err' } | null>(null);
 
-  useEffect(() => {
-    loadAssignments();
-  }, [cohortId, assignmentRepo]);
+  const notify = useCallback((text: string, kind: 'ok' | 'err' = 'ok') => {
+    setMessage({ text, kind });
+    setTimeout(() => {
+      setMessage((prev) => (prev?.text === text ? null : prev));
+    }, 3200);
+  }, []);
 
   const loadAssignments = useCallback(async () => {
     try {
       const data = await assignmentRepo.listByCohort(cohortId);
       setAssignments(data);
     } catch (err) {
-      setMessage('Error loading assignments: ' + (err as Error).message);
+      notify('Error loading assignments: ' + (err as Error).message, 'err');
     }
-  }, [cohortId, assignmentRepo]);
+  }, [cohortId, notify]);
+
+  useEffect(() => {
+    void loadAssignments();
+  }, [loadAssignments]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.title) {
-      setMessage('Please enter an assignment title.');
+    if (!formData.title.trim()) {
+      notify('Please enter an assignment title.', 'err');
+      return;
+    }
+    if (formData.release_date && formData.due_date && formData.due_date < formData.release_date) {
+      notify('Due date cannot be earlier than the release date.', 'err');
       return;
     }
 
     try {
-      if (editingId) {
+      if (editingId && editingId !== 'new') {
         await assignmentRepo.update(editingId, {
-          title: formData.title,
-          description: formData.description || undefined,
-          releaseDate: formData.release_date || undefined,
-          dueDate: formData.due_date || undefined,
+          title: formData.title.trim(),
+          description: formData.description.trim() || null,
+          releaseDate: formData.release_date || null,
+          dueDate: formData.due_date || null,
         });
-        setMessage('Assignment updated.');
+        notify('Assignment updated.');
       } else {
-        const newId = `assign-${Date.now()}`;
         await assignmentRepo.create({
-          id: newId,
+          id: `assign-${Date.now()}`,
           cohortId,
-          title: formData.title,
-          description: formData.description || undefined,
+          title: formData.title.trim(),
+          description: formData.description.trim() || undefined,
           releaseDate: formData.release_date || undefined,
           dueDate: formData.due_date || undefined,
         });
-        setMessage('Assignment created.');
+        notify('Assignment created.');
       }
 
-      setFormData({
-        id: '',
-        title: '',
-        description: '',
-        release_date: '',
-        due_date: '',
-      });
+      setFormData({ id: '', title: '', description: '', release_date: '', due_date: '' });
       setEditingId(null);
       await loadAssignments();
     } catch (err) {
-      setMessage('Error saving assignment: ' + (err as Error).message);
+      notify('Error saving assignment: ' + (err as Error).message, 'err');
     }
   };
 
@@ -87,186 +94,196 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
     });
   };
 
-  const handleCancel = () => {
-    setEditingId(null);
-    setFormData({
-      id: '',
-      title: '',
-      description: '',
-      release_date: '',
-      due_date: '',
-    });
-  };
-
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this assignment?')) return;
     try {
       await assignmentRepo.delete(id);
-      setMessage('Assignment deleted.');
+      setConfirmDeleteId(null);
+      notify('Assignment deleted.');
       await loadAssignments();
     } catch (err) {
-      setMessage('Error deleting assignment: ' + (err as Error).message);
+      notify('Error deleting assignment: ' + (err as Error).message, 'err');
     }
   };
 
-  const isOverdue = (dueDate: string | null): boolean => {
-    if (!dueDate) return false;
-    return new Date(dueDate) < new Date();
-  };
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow">
-      <div className="flex items-center justify-between mb-6">
+    <div className="bg-white rounded-xl border border-[#d8e0ea] p-5">
+      <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-xl font-semibold text-brand-900">Assignments</h2>
-          <p className="text-sm text-brand-600">
-            Per-cohort assignments with release and due dates
+          <h2 className="text-base font-semibold text-slate-900">Assignments</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Track release and due dates for this cohort.
           </p>
         </div>
         {!editingId && (
           <button
+            type="button"
             onClick={() => {
               setEditingId('new');
-              setFormData({
-                id: '',
-                title: '',
-                description: '',
-                release_date: '',
-                due_date: '',
-              });
+              setFormData({ id: '', title: '', description: '', release_date: '', due_date: '' });
             }}
-            className="bg-brand-900 text-white px-4 py-2 rounded hover:bg-brand-800 transition text-sm"
+            className="inline-flex items-center gap-1 bg-[#0f172a] text-white px-3 py-1.5 rounded-lg hover:bg-[#1e293b] transition text-xs font-medium"
           >
-            + Add Assignment
+            <PlusIcon className="w-3.5 h-3.5" />
+            Add Assignment
           </button>
         )}
       </div>
 
       {editingId && (
-        <div className="mb-6 p-4 bg-brand-50 border border-brand-200 rounded-lg">
-          <h3 className="text-sm font-semibold text-brand-900 mb-3">
+        <form
+          onSubmit={(e) => void handleSubmit(e)}
+          className="mb-4 p-4 bg-[#f8fafc] border border-slate-200 rounded-lg space-y-3"
+        >
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
             {editingId === 'new' ? 'New Assignment' : 'Edit Assignment'}
           </h3>
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-brand-700 mb-1">
-                  Title
-                </label>
-                <input
-                  type="text"
-                  className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
-                  value={formData.title}
-                  onChange={(e) =>
-                    setFormData({ ...formData, title: e.target.value })
-                  }
-                  placeholder="e.g., Chapter 5 Reading"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-brand-700 mb-1">
-                  Due Date
-                </label>
-                <input
-                  type="date"
-                  className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
-                  value={formData.due_date}
-                  onChange={(e) =>
-                    setFormData({ ...formData, due_date: e.target.value })
-                  }
-                />
-              </div>
-            </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Title *</label>
+            <input
+              type="text"
+              className="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              placeholder="e.g., Chapter 5 Reading"
+              autoFocus
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-brand-700 mb-1">
-                Description
-              </label>
-              <textarea
-                className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
-                value={formData.description}
-                onChange={(e) =>
-                  setFormData({ ...formData, description: e.target.value })
-                }
-                rows={2}
-                placeholder="e.g., Read pages 120-150 and answer questions 1-5"
+              <label className="block text-xs font-medium text-slate-700 mb-1">Release Date</label>
+              <input
+                type="date"
+                className="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+                value={formData.release_date}
+                onChange={(e) => setFormData({ ...formData, release_date: e.target.value })}
               />
             </div>
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                className="bg-brand-900 text-white px-4 py-2 rounded hover:bg-brand-800 transition text-sm"
-              >
-                {editingId === 'new' ? 'Create' : 'Save'}
-              </button>
-              <button
-                type="button"
-                onClick={handleCancel}
-                className="bg-brand-400 text-white px-4 py-2 rounded hover:bg-brand-500 transition text-sm"
-              >
-                Cancel
-              </button>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Due Date</label>
+              <input
+                type="date"
+                className="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+                value={formData.due_date}
+                onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
+              />
             </div>
-          </form>
-        </div>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Description</label>
+            <textarea
+              className="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              rows={2}
+              placeholder="Instructions or notes for this cohort"
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              className="bg-[#0f172a] text-white px-3.5 py-1.5 rounded-md hover:bg-[#1e293b] transition text-xs font-medium"
+            >
+              {editingId === 'new' ? 'Create' : 'Save Changes'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingId(null);
+                setFormData({ id: '', title: '', description: '', release_date: '', due_date: '' });
+              }}
+              className="bg-slate-200 text-slate-700 px-3.5 py-1.5 rounded-md hover:bg-slate-300 transition text-xs font-medium"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
       )}
 
       {assignments.length === 0 && !editingId ? (
-        <p className="text-brand-600 text-center py-8">
-          No assignments for this cohort yet. Click "+ Add Assignment" to create one.
+        <p className="text-xs text-slate-500 text-center py-6 bg-[#f8fafc] rounded-lg border border-dashed border-[#cbd5e1]">
+          No assignments for this cohort yet.
         </p>
       ) : (
-        <table className="w-full border-collapse border border-brand-200">
-          <thead>
-            <tr className="bg-brand-50 text-brand-600">
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Title</th>
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Due Date</th>
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Released</th>
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Description</th>
-              <th className="border border-brand-200 px-4 py-2 text-left text-sm">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {assignments.map((a) => (
-              <tr key={a.id} className="hover:bg-brand-50">
-                <td className="border border-brand-200 px-4 py-2">
-                  <div className="font-medium text-brand-900">{a.title}</div>
-                  {a.dueDate && new Date(a.dueDate) < new Date() && (
-                    <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded ml-2">
-                      Overdue
-                    </span>
+        <div className="divide-y divide-slate-100">
+          {assignments.map((a) => {
+            const isOverdue = a.dueDate ? new Date(`${a.dueDate}T23:59:59`) < todayStart : false;
+            const confirming = confirmDeleteId === a.id;
+            return (
+              <div key={a.id} className="py-3 flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-medium text-slate-900">{a.title}</span>
+                    {isOverdue && (
+                      <span className="text-[10px] font-medium bg-red-50 text-red-700 border border-red-200 px-1.5 py-0.5 rounded-full">
+                        Overdue
+                      </span>
+                    )}
+                  </div>
+                  {a.description && (
+                    <p className="text-xs text-slate-500 mt-0.5">{a.description}</p>
                   )}
-                </td>
-                <td className="border border-brand-200 px-4 py-2 text-sm">
-                  {a.dueDate || <span className="text-brand-400">—</span>}
-                </td>
-                <td className="border border-brand-200 px-4 py-2 text-sm">
-                  {a.releaseDate || <span className="text-brand-400">—</span>}
-                </td>
-                <td className="border border-brand-200 px-4 py-2 text-sm text-brand-600">
-                  {a.description || <span className="text-brand-400">—</span>}
-                </td>
-                <td className="border border-brand-200 px-4 py-2 text-sm">
-                  <button
-                    onClick={() => handleEdit(a)}
-                    className="text-brand-600 hover:text-brand-800 underline underline-offset-4"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(a.id)}
-                    className="ml-3 text-red-600 hover:text-red-800 underline underline-offset-4"
-                  >
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                    Released: {formatShortDate(a.releaseDate)} · Due: {formatShortDate(a.dueDate)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  {confirming ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(a.id)}
+                        className="px-2 py-1 rounded bg-red-600 text-white text-[11px] font-medium hover:bg-red-700"
+                      >
+                        Delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="px-2 py-1 rounded bg-slate-100 text-slate-600 text-[11px] hover:bg-slate-200"
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleEdit(a)}
+                        className="p-1.5 rounded-md text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition"
+                        title="Edit assignment"
+                      >
+                        <EditIcon className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(a.id)}
+                        className="p-1.5 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
+                        title="Delete assignment"
+                      >
+                        <TrashIcon className="w-3.5 h-3.5" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       )}
 
       {message && (
-        <p className="mt-4 text-brand-600 text-sm">{message}</p>
+        <p
+          className={`mt-3 text-xs px-3 py-1.5 rounded-md border ${
+            message.kind === 'err'
+              ? 'bg-red-50 text-red-700 border-red-200'
+              : 'bg-accent-100/60 text-accent-700 border-accent-600/20'
+          }`}
+        >
+          {message.text}
+        </p>
       )}
     </div>
   );
