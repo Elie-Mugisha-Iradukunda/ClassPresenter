@@ -54,3 +54,25 @@ export function markSynced(id: string): boolean {
 
   return result.changes > 0;
 }
+
+/**
+ * Insert a new outbox entry. Intended to be called inside an `atomic()`
+ * transaction so the state change and the outbox entry commit together.
+ *
+ * @param database - The SQLite database instance (already inside a transaction)
+ * @param entry - The outbox entry to insert (without created_at/synced_at/attempt_count)
+ */
+export function addOutboxEntry(
+  database: Database.Database,
+  entry: Omit<OutboxEntry, 'created_at' | 'synced_at' | 'attempt_count'>
+): void {
+  const id = entry.id;
+  const now = new Date().toISOString();
+
+  database
+    .prepare(
+      `INSERT INTO sync_outbox (id, table_name, record_id, operation, payload, created_at, synced_at, attempt_count)
+       VALUES (?, ?, ?, ?, ?, ?, NULL, 0)`
+    )
+    .run(id, entry.table_name, entry.record_id, entry.operation, entry.payload, now);
+}

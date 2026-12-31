@@ -1,6 +1,6 @@
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu } from 'electron';
 import path from 'node:path';
-import { installAppMenu } from './menu';
+import { buildMenuTemplate } from './menu';
 import { installSecurityGuards } from './security';
 import { initDatabase, closeDatabase } from './db';
 import { createSchema } from './schema';
@@ -33,7 +33,7 @@ function loadRenderer(win: BrowserWindow, kind: WindowKind): void {
     });
   } else {
     win
-      .loadFile(path.join(__dirname, '../dist/index.html'), { query })
+      .loadFile(path.join(__dirname, '../../dist/index.html'), { query })
       .catch((err) => {
         console.error(`Failed to load renderer (${kind} window):`, err);
       });
@@ -84,6 +84,8 @@ function createMainWindow(): void {
     height: 800,
     show: false, // revealed once the page is ready and the splash has had its moment
     backgroundColor: '#f8fafc',
+    frame: false, // custom title bar: tabs + window controls at the top
+    autoHideMenuBar: true, // hidden by default; press Alt to toggle on Windows/Linux
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -121,7 +123,6 @@ function createMainWindow(): void {
 app.whenReady().then(() => {
   // Guards must be in place before any window or page is created
   installSecurityGuards(isDev, VITE_DEV_URL);
-  installAppMenu(isDev);
 
   // Initialize the local SQLite database and create the schema
   const dbPath = path.join(app.getPath('userData'), 'class-presenter.sqlite');
@@ -131,7 +132,38 @@ app.whenReady().then(() => {
   // Register all IPC handlers (delegates to domain repositories via SQLite adapters)
   registerAllIpcHandlers(db);
 
+  // Window control IPC handlers (custom title bar / frameless window)
+  ipcMain.handle('window:minimize', () => {
+    const win = BrowserWindow.getFocusedWindow();
+    if (win) win.minimize();
+  });
+
+  ipcMain.handle('window:maximize', () => {
+    const win = BrowserWindow.getFocusedWindow();
+    if (win) win.maximize();
+  });
+
+  ipcMain.handle('window:unmaximize', () => {
+    const win = BrowserWindow.getFocusedWindow();
+    if (win) win.unmaximize();
+  });
+
+  ipcMain.handle('window:is-maximized', () => {
+    const win = BrowserWindow.getFocusedWindow();
+    return win ? win.isMaximized() : false;
+  });
+
+  ipcMain.handle('window:close', () => {
+    const win = BrowserWindow.getFocusedWindow();
+    if (win) win.close();
+  });
+
   launchStartedAt = Date.now();
+
+  // Install the app menu once; mainWindow uses autoHideMenuBar so Alt toggles it
+  // cleanly without immediately dismissing on keyUp.
+  Menu.setApplicationMenu(Menu.buildFromTemplate(buildMenuTemplate(isDev)));
+
   createSplashWindow();
   createMainWindow();
 

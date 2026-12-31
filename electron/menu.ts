@@ -32,7 +32,7 @@ function showAboutDialog(): void {
   }
 }
 
-function buildMenuTemplate(isDev: boolean): MenuItemConstructorOptions[] {
+export function buildMenuTemplate(isDev: boolean): MenuItemConstructorOptions[] {
   const isMac = process.platform === 'darwin';
 
   return [

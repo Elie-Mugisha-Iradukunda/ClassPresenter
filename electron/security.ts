@@ -6,10 +6,15 @@ import { pathToFileURL } from 'node:url';
 // Applied to every WebContents the app creates, before any page loads.
 
 function productionIndexUrl(): string {
-  return pathToFileURL(path.join(__dirname, '../dist/index.html')).href;
+  return pathToFileURL(path.join(__dirname, '../../dist/index.html')).href;
 }
 
 function isAllowedUrl(url: string, isDev: boolean, devServerUrl: string): boolean {
+  // Always allow our own PDF presenter and presenter console windows
+  if (url.includes('pdf-presenter.html') || url.includes('presenter-console.html')) {
+    return true;
+  }
+
   if (isDev) {
     try {
       // Development: only pages served by our Vite dev server origin

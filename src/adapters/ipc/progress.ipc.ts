@@ -5,26 +5,11 @@ const api = window.electronAPI;
 
 export class ProgressRepositoryIpc implements ProgressRepository {
   async listByCohort(cohortId: string): Promise<Progress[]> {
-    const rows = await api.listProgressForCohort(cohortId);
-    return rows.map((r) => ({
-      id: r.id,
-      cohortId: r.cohort_id,
-      deckId: r.deck_id,
-      slideNumber: r.slide_number,
-      updatedAt: r.updated_at,
-    }));
+    return api.listProgressForCohort(cohortId);
   }
 
   async get(cohortId: string, deckId: string): Promise<Progress | null> {
-    const row = await api.getProgress(cohortId, deckId);
-    if (!row) return null;
-    return {
-      id: row.id,
-      cohortId: row.cohort_id,
-      deckId: row.deck_id,
-      slideNumber: row.slide_number,
-      updatedAt: row.updated_at,
-    };
+    return api.getProgress(cohortId, deckId);
   }
 
   async upsert(input: CreateProgressInput): Promise<Progress> {

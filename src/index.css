@@ -3,12 +3,23 @@
 @theme {
   --color-brand-900: #0f172a;
   --color-brand-800: #1e293b;
+  --color-brand-700: #334155;
   --color-brand-600: #475569;
+  --color-brand-500: #64748b;
   --color-brand-400: #94a3b8;
+  --color-brand-300: #cbd5e1;
   --color-brand-200: #e2e8f0;
+  --color-brand-100: #f1f5f9;
   --color-brand-50: #f8fafc;
+  --color-accent-700: #0369a1;
+  --color-accent-600: #0284c7;
   --color-accent-500: #38bdf8;
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --color-accent-100: #e0f2fe;
+  --color-wps-bar: #e6ecf3;
+  --color-wps-border: #d0d9e4;
+  --color-wps-canvas: #eef2f6;
+  --color-wps-pdf: #dc2626;
+  --font-sans: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
 
   --animate-splash-bar: splash-bar 1.25s ease-in-out infinite;
 
@@ -20,4 +31,109 @@
       transform: translateX(310%);
     }
   }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: #f3f6fa;
+  color: #0f172a;
+}
+
+/* Hide scrollbars only on horizontal tab strip */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle, WPS-style thin scrollbars for content panes */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.32);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(71, 85, 105, 0.55);
+}
+
+/* Draggable regions for frameless window */
+.app-drag {
+  -webkit-app-region: drag;
+}
+.app-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* pdf.js 6.x text selection layer aligned over rendered canvas */
+.textLayer {
+  color-scheme: only light;
+  position: absolute;
+  text-align: initial;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 2;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor, 1) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+
+.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.textLayer .markedContent {
+  display: contents;
+}
+
+.textLayer span[role="img"] {
+  user-select: none;
+  cursor: default;
+}
+
+.textLayer ::selection {
+  background: rgba(2, 132, 199, 0.28);
+}
+
+.textLayer.highlight-mode :is(span, br) {
+  cursor: crosshair;
+}
+
+.textLayer.highlight-mode ::selection {
+  background: rgba(250, 204, 21, 0.55);
 }

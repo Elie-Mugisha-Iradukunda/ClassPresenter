@@ -14,8 +14,8 @@ export class DeckRepositorySqlite implements DeckRepository {
           cohort_id: string;
           name: string;
           total_slides: number;
-          file_path: string | null;
-          file_type: string | null;
+          file_path: string;
+          file_type: string;
           created_at: string;
           updated_at: string;
         }
@@ -33,8 +33,8 @@ export class DeckRepositorySqlite implements DeckRepository {
         cohort_id: string;
         name: string;
         total_slides: number;
-        file_path: string | null;
-        file_type: string | null;
+        file_path: string;
+        file_type: string;
         created_at: string;
         updated_at: string;
       }>;
@@ -53,8 +53,8 @@ export class DeckRepositorySqlite implements DeckRepository {
         input.cohortId,
         input.name,
         input.totalSlides,
-        input.filePath ?? null,
-        input.fileType ?? null,
+        input.filePath,
+        input.fileType,
         now,
         now
       );
@@ -63,8 +63,8 @@ export class DeckRepositorySqlite implements DeckRepository {
       cohortId: input.cohortId,
       name: input.name,
       totalSlides: input.totalSlides,
-      filePath: input.filePath ?? null,
-      fileType: input.fileType ?? null,
+      filePath: input.filePath,
+      fileType: input.fileType,
       createdAt: now,
       updatedAt: now,
     });
@@ -113,10 +113,15 @@ export class DeckRepositorySqlite implements DeckRepository {
     });
   }
 
-  async getOrCreate(id: string, name: string, totalSlides: number, cohortId: string): Promise<Deck> {
+  async getOrCreate(id: string, name: string, totalSlides: number, cohortId: string, filePath: string, fileType: 'pdf'): Promise<Deck> {
     const existing = await this.get(id);
     if (existing) return existing;
-    return this.create({ id, cohortId, name, totalSlides });
+    return this.create({ id, cohortId, name, totalSlides, filePath, fileType });
+  }
+
+  delete(id: string): Promise<boolean> {
+    const result = this.db.prepare('DELETE FROM decks WHERE id = ?').run(id);
+    return Promise.resolve(result.changes > 0);
   }
 
   private mapRow(row: {
@@ -124,8 +129,8 @@ export class DeckRepositorySqlite implements DeckRepository {
     cohort_id: string;
     name: string;
     total_slides: number;
-    file_path: string | null;
-    file_type: string | null;
+    file_path: string;
+    file_type: string;
     created_at: string;
     updated_at: string;
   }): Deck {
@@ -135,7 +140,7 @@ export class DeckRepositorySqlite implements DeckRepository {
       name: row.name,
       totalSlides: row.total_slides,
       filePath: row.file_path,
-      fileType: row.file_type,
+      fileType: row.file_type as 'pdf',
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };

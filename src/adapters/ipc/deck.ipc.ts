@@ -9,13 +9,13 @@ export class DeckRepositoryIpc implements DeckRepository {
     if (!row) return null;
     return {
       id: row.id,
-      cohortId: row.cohort_id,
+      cohortId: row.cohortId,
       name: row.name,
-      totalSlides: row.total_slides,
-      filePath: row.file_path,
-      fileType: row.file_type,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
+      totalSlides: row.totalSlides,
+      filePath: row.filePath,
+      fileType: row.fileType as 'pdf' | null,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
     };
   }
 
@@ -23,13 +23,13 @@ export class DeckRepositoryIpc implements DeckRepository {
     const rows = await api.deckListByCohort(cohortId);
     return rows.map((r) => ({
       id: r.id,
-      cohortId: r.cohort_id,
+      cohortId: r.cohortId,
       name: r.name,
-      totalSlides: r.total_slides,
-      filePath: r.file_path,
-      fileType: r.file_type,
-      createdAt: r.created_at,
-      updatedAt: r.updated_at,
+      totalSlides: r.totalSlides,
+      filePath: r.filePath,
+      fileType: r.fileType as 'pdf' | null,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
     }));
   }
 
@@ -38,46 +38,84 @@ export class DeckRepositoryIpc implements DeckRepository {
       input.id,
       input.name,
       input.totalSlides,
-      input.cohortId
+      input.cohortId,
+      input.filePath,
+      input.fileType
     );
     return {
       id: result.id,
-      cohortId: result.cohort_id,
+      cohortId: result.cohortId,
       name: result.name,
-      totalSlides: result.total_slides,
-      filePath: result.file_path,
-      fileType: result.file_type,
-      createdAt: result.created_at,
-      updatedAt: result.updated_at,
+      totalSlides: result.totalSlides,
+      filePath: result.filePath,
+      fileType: result.fileType as 'pdf' | null,
+      createdAt: result.createdAt,
+      updatedAt: result.updatedAt,
     };
   }
 
-  async update(id: string, input: { name?: string; totalSlides?: number; filePath?: string | null; fileType?: string | null }): Promise<Deck | null> {
+  async update(id: string, input: { name?: string; totalSlides?: number; filePath?: string | null; fileType?: 'pdf' | null }): Promise<Deck | null> {
     if (input.totalSlides !== undefined) {
       await api.deckUpdateTotalSlides(id, input.totalSlides);
     }
     return this.get(id);
   }
 
-  async getOrCreate(id: string, name: string, totalSlides: number, cohortId: string): Promise<Deck> {
-    return this.create({ id, cohortId, name, totalSlides });
+  async getOrCreate(id: string, name: string, totalSlides: number, cohortId: string, filePath: string | null, fileType: 'pdf' | null): Promise<Deck> {
+    return this.create({ id, cohortId, name, totalSlides, filePath, fileType });
+  }
+
+  async delete(id: string): Promise<boolean> {
+    const result = await api.deckDelete(id);
+    // The IPC handler returns a plain boolean (result.changes > 0)
+    return result === true;
   }
 
   async importFile(cohortId: string): Promise<{ success: boolean; cancelled?: boolean; decks?: Deck[] }> {
     const result = await api.deckImportFile(cohortId);
     if (result.cancelled) return { success: false, cancelled: true };
     return {
-      success: result.success,
-      decks: result.decks?.map((d: any) => ({
+      success: Boolean(result.success),
+      decks: result.decks?.map((d) => ({
         id: d.id,
-        cohortId: d.cohort_id,
+        cohortId: d.cohortId,
         name: d.name,
-        totalSlides: d.total_slides,
-        filePath: d.file_path,
-        fileType: d.file_type,
-        createdAt: d.created_at,
-        updatedAt: d.updated_at,
+        totalSlides: d.totalSlides,
+        filePath: d.filePath,
+        fileType: d.fileType as 'pdf' | null,
+        createdAt: d.createdAt,
+        updatedAt: d.updatedAt,
       })) || []
+    };
+  }
+
+  async importFiles(
+    cohortId: string,
+    filePaths: string[]
+  ): Promise<{ success: boolean; decks?: Deck[] }> {
+    const result = await api.deckImportFiles(cohortId, filePaths);
+    return {
+      success: Boolean(result.success),
+      decks: result.decks?.map((d) => ({
+        id: d.id,
+        cohortId: d.cohortId,
+        name: d.name,
+        totalSlides: d.totalSlides,
+        filePath: d.filePath,
+        fileType: d.fileType as 'pdf' | null,
+        createdAt: d.createdAt,
+        updatedAt: d.updatedAt,
+      })) || []
+    };
+  }
+
+  async selectFiles(): Promise<{ success: boolean; cancelled?: boolean; filePaths?: string[]; fileNames?: string[] }> {
+    const result = await api.deckSelectFiles();
+    if (result.cancelled) return { success: false, cancelled: true };
+    return {
+      success: Boolean(result.success),
+      filePaths: result.filePaths || [],
+      fileNames: result.fileNames || [],
     };
   }
 }

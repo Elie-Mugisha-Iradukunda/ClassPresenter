@@ -5,7 +5,7 @@ const api = window.electronAPI;
 
 export class TimingEventRepositoryIpc implements TimingEventRepository {
   async create(input: CreateTimingEventInput): Promise<TimingEvent> {
-    const result = await api.recordTimingEvent(
+    await api.recordTimingEvent(
       input.id,
       input.cohortId,
       input.deckId,
@@ -25,21 +25,10 @@ export class TimingEventRepositoryIpc implements TimingEventRepository {
   }
 
   async listByCohortAndDeck(cohortId: string, deckId: string): Promise<TimingEvent[]> {
-    const rows = await api.listTimingEvents(cohortId, deckId);
-    return rows.map((r) => ({
-      id: r.id,
-      cohortId: r.cohort_id,
-      deckId: r.deck_id,
-      slideNumber: r.slide_number,
-      eventType: r.event_type as 'slide_active' | 'pause' | 'resume' | 'idle',
-      durationMs: r.duration_ms,
-      createdAt: r.created_at,
-    }));
+    return api.listTimingEvents(cohortId, deckId);
   }
 
-  async listByCohort(cohortId: string): Promise<TimingEvent[]> {
-    // The IPC handler only supports listByCohortAndDeck; fetch all decks and filter
-    // For now, this is a simplified implementation
+  async listByCohort(_cohortId: string): Promise<TimingEvent[]> {
     throw new Error('listByCohort not yet implemented via IPC');
   }
 
@@ -49,15 +38,6 @@ export class TimingEventRepositoryIpc implements TimingEventRepository {
     totalSlides: number,
     currentSlide: number,
   ): Promise<PaceEstimate | null> {
-    const result = await api.getPaceEstimate(cohortId, deckId, totalSlides, currentSlide);
-    if (!result) return null;
-    return {
-      averageMsPerSlide: result.averageMsPerSlide,
-      estimatedRemainingSlides: result.estimatedRemainingSlides,
-      estimatedRemainingMs: result.estimatedRemainingMs,
-      estimatedRemainingMinutes: result.estimatedRemainingMinutes,
-      confidence: result.confidence as 'rough' | 'moderate' | 'high',
-      sampleSize: result.sampleSize,
-    };
+    return api.getPaceEstimate(cohortId, deckId, totalSlides, currentSlide);
   }
 }

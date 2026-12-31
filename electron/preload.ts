@@ -10,16 +10,26 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Cohort operations (Feature #3)
   listCohorts: (): Promise<unknown[]> =>
     ipcRenderer.invoke('cohort:list'),
-  createCohort: (id: string, name: string, type: string): Promise<unknown> =>
-    ipcRenderer.invoke('cohort:create', { id, name, type }),
+  createCohort: (
+    id: string,
+    name: string,
+    type: string,
+    scheduleDate?: string,
+    scheduleTime?: string,
+    room?: string
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('cohort:create', { id, name, type, scheduleDate, scheduleTime, room }),
   getCohort: (cohortId: string): Promise<unknown> =>
     ipcRenderer.invoke('cohort:get', cohortId),
   updateCohort: (
     id: string,
     name?: string,
-    type?: string
+    type?: string,
+    scheduleDate?: string,
+    scheduleTime?: string,
+    room?: string
   ): Promise<unknown> =>
-    ipcRenderer.invoke('cohort:update', { id, name, type }),
+    ipcRenderer.invoke('cohort:update', { id, name, type, scheduleDate, scheduleTime, room }),
   deleteCohort: (id: string): Promise<unknown> =>
     ipcRenderer.invoke('cohort:delete', id),
 
@@ -100,9 +110,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     id: string,
     name: string,
     totalSlides: number,
-    cohortId: string
+    cohortId: string,
+    filePath?: string | null,
+    fileType?: string | null
   ): Promise<unknown> =>
-    ipcRenderer.invoke('deck:get-or-create', { id, name, totalSlides, cohortId }),
+    ipcRenderer.invoke('deck:get-or-create', { id, name, totalSlides, cohortId, filePath, fileType }),
   deckUpdateTotalSlides: (
     id: string,
     totalSlides: number
@@ -112,4 +124,65 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('deck:list-by-cohort', cohortId),
   deckImportFile: (cohortId: string): Promise<unknown> =>
     ipcRenderer.invoke('deck:import-file', cohortId),
+  pdfSelectFile: (): Promise<unknown> =>
+    ipcRenderer.invoke('pdf:select-file'),
+  pdfReadFile: (filePath: string): Promise<Uint8Array> =>
+    ipcRenderer.invoke('pdf:read-file', filePath),
+  pdfOpenPresentation: (
+    filePath: string,
+    deckId: string,
+    cohortId?: string | null,
+    options?: { mode?: 'single' | 'single-external' | 'dual' | 'practice'; displayId?: number }
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('pdf:open-presentation', {
+      filePath,
+      deckId,
+      cohortId: cohortId ?? null,
+      mode: options?.mode ?? 'single',
+      displayId: options?.displayId,
+    }),
+  listDisplays: (): Promise<unknown[]> => ipcRenderer.invoke('display:list'),
+  onPdfSlideChanged: (
+    callback: (payload: { cohortId: string | null; deckId: string; slideNumber: number }) => void
+  ): (() => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      payload: { cohortId: string | null; deckId: string; slideNumber: number }
+    ) => callback(payload);
+    ipcRenderer.on('pdf:slide-changed', listener);
+    return () => ipcRenderer.removeListener('pdf:slide-changed', listener);
+  },
+  pdfListHighlights: (cohortId: string, deckId: string): Promise<unknown[]> =>
+    ipcRenderer.invoke('pdf:list-highlights', { cohortId, deckId }),
+  pdfAddHighlight: (input: {
+    id: string;
+    cohortId: string;
+    deckId: string;
+    pageNumber: number;
+    color: string;
+    text: string;
+    rects: Array<{ x: number; y: number; w: number; h: number }>;
+  }): Promise<unknown> => ipcRenderer.invoke('pdf:add-highlight', input),
+  pdfDeleteHighlight: (id: string): Promise<unknown> =>
+    ipcRenderer.invoke('pdf:delete-highlight', { id }),
+  deckDelete: (id: string): Promise<unknown> =>
+    ipcRenderer.invoke('deck:delete', { id }),
+
+  // Import multiple files for a cohort (no dialog)
+  deckImportFiles: (
+    cohortId: string,
+    filePaths: string[]
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('deck:import-files', { cohortId, filePaths }),
+
+  // Select multiple files via dialog (returns paths)
+  deckSelectFiles: (): Promise<unknown> =>
+    ipcRenderer.invoke('deck:select-files'),
+
+  // Window controls (custom title bar / frameless window)
+  windowMinimize: () => ipcRenderer.invoke('window:minimize'),
+  windowMaximize: () => ipcRenderer.invoke('window:maximize'),
+  windowUnmaximize: () => ipcRenderer.invoke('window:unmaximize'),
+  windowIsMaximized: () => ipcRenderer.invoke('window:is-maximized'),
+  windowClose: () => ipcRenderer.invoke('window:close'),
 });

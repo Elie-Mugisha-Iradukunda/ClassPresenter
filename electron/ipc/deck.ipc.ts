@@ -1,105 +1,276 @@
-import { ipcMain, dialog } from 'electron';
+import { ipcMain, dialog, app } from 'electron';
+import { randomUUID } from 'node:crypto';
 import Database from 'better-sqlite3';
 import { DeckRepositorySqlite } from '../adapters/sqlite/deck.repository.sqlite';
 import * as path from 'path';
 import * as fs from 'fs';
 import { PDFDocument } from 'pdf-lib';
+import { atomic } from '../atomic';
+import { addOutboxEntry } from '../outbox';
+import type { Deck } from '../../src/domain/decks/deck.entity';
+
+/**
+ * Sanitize a filename into a human-readable, URL-safe ID.
+ * e.g., "Introduction to CS.pdf" -> "introduction-to-cs"
+ */
+function sanitizeId(fileName: string): string {
+  return (
+    fileName
+      .replace(/\.[^/.]+$/, '') // strip extension
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-') // replace non-alphanumeric runs with single dash
+      .replace(/^-+|-+$/g, '') || 'material'
+  );
+}
+
+function getManagedCohortsRoot(): string {
+  return path.join(app.getPath('userData'), 'ClassPresenter', 'cohorts');
+}
+
+function getUniqueDestPath(destDir: string, fileName: string): string {
+  const ext = path.extname(fileName);
+  const stem = path.basename(fileName, ext);
+  let candidate = path.join(destDir, fileName);
+  let counter = 1;
+  while (fs.existsSync(candidate)) {
+    candidate = path.join(destDir, `${stem}-${counter}${ext}`);
+    counter += 1;
+  }
+  return candidate;
+}
+
+async function importPdfFiles(
+  repo: DeckRepositorySqlite,
+  cohortId: string,
+  filePaths: string[]
+): Promise<Deck[]> {
+  const importedDecks: Deck[] = [];
+  const deckDestDir = path.join(getManagedCohortsRoot(), cohortId);
+  fs.mkdirSync(deckDestDir, { recursive: true });
+
+  for (const filePath of filePaths) {
+    const fileName = path.basename(filePath);
+    let totalSlides = 0;
+
+    try {
+      const pdfBytes = fs.readFileSync(filePath);
+      const pdfDoc = await PDFDocument.load(pdfBytes);
+      totalSlides = pdfDoc.getPageCount();
+    } catch (err) {
+      console.error(`Error processing file ${filePath}:`, err);
+      continue;
+    }
+
+    // Ensure globally unique deck ID (decks.id is PRIMARY KEY)
+    const baseId = sanitizeId(fileName);
+    let deckId = baseId;
+    let counter = 1;
+    while (await repo.get(deckId)) {
+      deckId = `${baseId}-${counter}`;
+      counter += 1;
+    }
+
+    // Never silently reuse/overwrite an existing file with the same name
+    const destFilePath = getUniqueDestPath(deckDestDir, fileName);
+    fs.copyFileSync(filePath, destFilePath);
+
+    const now = new Date().toISOString();
+    const deck: Deck = {
+      id: deckId,
+      cohortId,
+      name: fileName,
+      totalSlides,
+      filePath: destFilePath,
+      fileType: 'pdf',
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    atomic((database) => {
+      database
+        .prepare(
+          `INSERT INTO decks (id, cohort_id, name, total_slides, file_path, file_type, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(
+          deck.id,
+          deck.cohortId,
+          deck.name,
+          deck.totalSlides,
+          deck.filePath,
+          deck.fileType,
+          deck.createdAt,
+          deck.updatedAt
+        );
+      addOutboxEntry(database, {
+        id: `outbox-${randomUUID()}`,
+        table_name: 'decks',
+        record_id: deck.id,
+        operation: 'insert',
+        payload: JSON.stringify({
+          cohortId: deck.cohortId,
+          name: deck.name,
+          totalSlides: deck.totalSlides,
+          filePath: deck.filePath,
+          fileType: deck.fileType,
+        }),
+      });
+    });
+
+    importedDecks.push(deck);
+  }
+
+  return importedDecks;
+}
 
 export function registerDeckIpcHandlers(db: Database.Database): void {
   const repo = new DeckRepositorySqlite(db);
 
   ipcMain.handle(
     'deck:get-or-create',
-    async (_event, { id, name, totalSlides, cohortId }: { id: string; name: string; totalSlides: number; cohortId: string }) => {
-      return repo.getOrCreate(id, name, totalSlides, cohortId);
+    async (
+      _event,
+      {
+        id,
+        name,
+        totalSlides,
+        cohortId,
+        filePath,
+        fileType,
+      }: {
+        id: string;
+        name: string;
+        totalSlides: number;
+        cohortId: string;
+        filePath: string;
+        fileType: 'pdf';
+      }
+    ) => {
+      return repo.getOrCreate(id, name, totalSlides, cohortId, filePath, fileType);
     }
   );
 
-  ipcMain.handle(
-    'deck:get',
-    async (_event, id: string) => {
-      return repo.get(id);
-    }
-  );
+  ipcMain.handle('deck:get', async (_event, id: string) => {
+    return repo.get(id);
+  });
 
   ipcMain.handle(
     'deck:update-total-slides',
     async (_event, { id, totalSlides }: { id: string; totalSlides: number }) => {
-      return repo.update(id, { totalSlides });
-    }
-  );
+      const existing = await repo.get(id);
+      if (!existing) return null;
 
-  ipcMain.handle(
-    'deck:list-by-cohort',
-    async (_event, cohortId: string) => {
-      return repo.listByCohort(cohortId);
-    }
-  );
-
-  // NEW: Import file as a deck - opens file dialog, reads page count, creates deck
-  ipcMain.handle(
-    'deck:import-file',
-    async (_event, cohortId: string) => {
-      const result = await dialog.showOpenDialog({
-        title: 'Select Course Material',
-        filters: [
-          { name: 'Documents', extensions: ['pdf', 'pptx', 'ppt'] },
-          { name: 'PDF Files', extensions: ['pdf'] },
-          { name: 'PowerPoint Files', extensions: ['pptx', 'ppt'] },
-          { name: 'All Files', extensions: ['*'] }
-        ],
-        properties: ['openFile', 'multiSelections']
+      let updated: Deck | null = null;
+      atomic((database) => {
+        const now = new Date().toISOString();
+        database
+          .prepare('UPDATE decks SET total_slides = ?, updated_at = ? WHERE id = ?')
+          .run(totalSlides, now, id);
+        updated = { ...existing, totalSlides, updatedAt: now };
+        addOutboxEntry(database, {
+          id: `outbox-${randomUUID()}`,
+          table_name: 'decks',
+          record_id: id,
+          operation: 'update',
+          payload: JSON.stringify({ id, totalSlides }),
+        });
       });
 
-      if (result.canceled || result.filePaths.length === 0) {
-        return { cancelled: true };
+      return updated;
+    }
+  );
+
+  ipcMain.handle('deck:list-by-cohort', async (_event, cohortId: string) => {
+    return repo.listByCohort(cohortId);
+  });
+
+  // Import PDF files via dialog
+  ipcMain.handle('deck:import-file', async (_event, cohortId: string) => {
+    const result = await dialog.showOpenDialog({
+      title: 'Select PDF File',
+      filters: [
+        { name: 'PDF Files', extensions: ['pdf'] },
+        { name: 'All Files', extensions: ['*'] },
+      ],
+      properties: ['openFile', 'multiSelections'],
+    });
+
+    if (result.canceled || result.filePaths.length === 0) {
+      return { cancelled: true };
+    }
+
+    const importedDecks = await importPdfFiles(repo, cohortId, result.filePaths);
+    return { success: true, decks: importedDecks };
+  });
+
+  // Import multiple PDF files for a cohort (programmatic, no dialog)
+  ipcMain.handle(
+    'deck:import-files',
+    async (_event, { cohortId, filePaths }: { cohortId: string; filePaths: string[] }) => {
+      if (!filePaths || filePaths.length === 0) {
+        return { success: true, decks: [] };
       }
 
-      const importedDecks = [];
-      for (const filePath of result.filePaths) {
-        const fileName = path.basename(filePath);
-        const fileExt = path.extname(filePath).toLowerCase();
-        let totalSlides = 0;
-        let fileType = 'pdf';
-
-        try {
-          if (fileExt === '.pdf') {
-            const pdfBytes = fs.readFileSync(filePath);
-            const pdfDoc = await PDFDocument.load(pdfBytes);
-            totalSlides = pdfDoc.getPageCount();
-            fileType = 'pdf';
-          } else if (fileExt === '.pptx' || fileExt === '.ppt') {
-            // For PPT/PPTX, count slides from XML
-            const zip = require('adm-zip');
-            const zipArchive = new zip(filePath);
-            const slideEntries = zipArchive.getEntries().filter(
-              (entry: any) => entry.entryName.startsWith('ppt/slides/slide') && entry.entryName.endsWith('.xml')
-            );
-            totalSlides = slideEntries.length;
-            fileType = 'pptx';
-          } else {
-            totalSlides = 0; // Unknown file type
-            fileType = fileExt.replace('.', '');
-          }
-        } catch (err) {
-          console.error(`Error reading file ${filePath}:`, err);
-          totalSlides = 0;
-          fileType = 'unknown';
-        }
-
-        const deckId = `deck-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-        const deck = await repo.create({
-          id: deckId,
-          cohortId,
-          name: fileName,
-          totalSlides,
-          filePath,
-          fileType
-        });
-        importedDecks.push(deck);
-      }
-
+      const importedDecks = await importPdfFiles(repo, cohortId, filePaths);
       return { success: true, decks: importedDecks };
     }
   );
+
+  // Open a file dialog to select multiple PDF files (returns paths, no import)
+  ipcMain.handle('deck:select-files', async () => {
+    const result = await dialog.showOpenDialog({
+      title: 'Select PDF Files',
+      filters: [
+        { name: 'PDF Files', extensions: ['pdf'] },
+        { name: 'All Files', extensions: ['*'] },
+      ],
+      properties: ['openFile', 'multiSelections'],
+    });
+
+    if (result.canceled || result.filePaths.length === 0) {
+      return { cancelled: true, filePaths: [] };
+    }
+
+    return {
+      success: true,
+      filePaths: result.filePaths,
+      fileNames: result.filePaths.map((p) => path.basename(p)),
+    };
+  });
+
+  // Delete a deck, append outbox entry, and clean up managed copy on disk
+  ipcMain.handle('deck:delete', async (_event, { id }: { id: string }) => {
+    const existing = await repo.get(id);
+    if (!existing) return false;
+
+    let deleted = false;
+    atomic((database) => {
+      const result = database.prepare('DELETE FROM decks WHERE id = ?').run(id);
+      deleted = result.changes > 0;
+      if (deleted) {
+        addOutboxEntry(database, {
+          id: `outbox-${randomUUID()}`,
+          table_name: 'decks',
+          record_id: id,
+          operation: 'delete',
+          payload: JSON.stringify({ id, cohortId: existing.cohortId }),
+        });
+      }
+    });
+
+    if (deleted && existing.filePath) {
+      const managedRoot = path.resolve(getManagedCohortsRoot());
+      const resolvedFile = path.resolve(existing.filePath);
+      if (resolvedFile.startsWith(managedRoot + path.sep) && fs.existsSync(resolvedFile)) {
+        try {
+          fs.unlinkSync(resolvedFile);
+        } catch (err) {
+          console.error(`Failed to remove deleted deck file ${resolvedFile}:`, err);
+        }
+      }
+    }
+
+    return deleted;
+  });
 }

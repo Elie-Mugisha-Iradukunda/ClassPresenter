@@ -1,8 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Progress } from '../../../domain/progress/progress.entity';
+import type { Deck } from '../../../domain/decks/deck.entity';
 import { ProgressRepositoryIpc } from '../../../adapters/ipc/progress.ipc';
+import { DeckRepositoryIpc } from '../../../adapters/ipc/deck.ipc';
+import { formatRelativeTime } from '../../utils/format';
+import { FilePdfIcon, PlayIcon } from '../common/Icons';
 
 const progressRepo = new ProgressRepositoryIpc();
+const deckRepo = new DeckRepositoryIpc();
 
 interface SavedPositionsProps {
   cohortId: string | null;
@@ -11,72 +16,85 @@ interface SavedPositionsProps {
 
 export function SavedPositions({ cohortId, onResume }: SavedPositionsProps) {
   const [positions, setPositions] = useState<Progress[]>([]);
+  const [decksById, setDecksById] = useState<Record<string, Deck>>({});
   const [message, setMessage] = useState('');
-
-  useEffect(() => {
-    loadPositions();
-  }, [cohortId]);
 
   const loadPositions = useCallback(async () => {
     if (!cohortId) return;
     try {
-      const data = await progressRepo.listByCohort(cohortId);
+      const [data, decks] = await Promise.all([
+        progressRepo.listByCohort(cohortId),
+        deckRepo.listByCohort(cohortId),
+      ]);
       setPositions(data);
+      const map: Record<string, Deck> = {};
+      for (const d of decks) {
+        map[d.id] = d;
+      }
+      setDecksById(map);
     } catch (err) {
       setMessage('Error loading saved positions: ' + (err as Error).message);
     }
-  }, [cohortId, progressRepo]);
+  }, [cohortId]);
 
-  const resumePosition = async (deckId: string, slideNumber: number) => {
-    onResume(deckId, slideNumber);
-  };
+  useEffect(() => {
+    void loadPositions();
+  }, [loadPositions]);
+
+  useEffect(() => {
+    if (!window.electronAPI?.onPdfSlideChanged) return;
+    return window.electronAPI.onPdfSlideChanged((payload) => {
+      if (payload.cohortId === cohortId) {
+        void loadPositions();
+      }
+    });
+  }, [cohortId, loadPositions]);
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow mt-8">
-      <h2 className="text-xl font-semibold mb-4">Your Saved Stopping Points</h2>
-      <p className="text-brand-600 mb-4">
-        Click Resume to open a deck at where this cohort last stopped.
+    <div className="bg-white rounded-xl border border-[#d8e0ea] p-5">
+      <h2 className="text-base font-semibold text-slate-900">Saved Stopping Points</h2>
+      <p className="text-xs text-slate-500 mt-0.5 mb-4">
+        Jump straight back to where this cohort stopped in any PDF.
       </p>
       {positions.length === 0 ? (
-        <p className="text-brand-600 text-center py-8">
-          No saved positions yet. Start tracking to save where each cohort stops.
+        <p className="text-xs text-slate-500 text-center py-6 bg-[#f8fafc] rounded-lg border border-dashed border-[#cbd5e1]">
+          No saved stopping points yet. Open a PDF to start automatic tracking.
         </p>
       ) : (
-        <table className="w-full border-collapse border border-brand-200">
-          <thead>
-            <tr className="bg-brand-50 text-brand-600">
-              <th className="border border-brand-200 px-4 py-2 text-left">Deck</th>
-              <th className="border border-brand-200 px-4 py-2 text-left">Slide</th>
-              <th className="border border-brand-200 px-4 py-2 text-left">Saved At</th>
-              <th className="border border-brand-200 px-4 py-2 text-left">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {positions.map((p) => (
-              <tr key={p.id} className="hover:bg-brand-50">
-                <td className="border border-brand-200 px-4 py-2 font-mono text-sm">
-                  {p.deckId}
-                </td>
-                <td className="border border-brand-200 px-4 py-2">
-                  <span className="text-brand-900 font-bold">{p.slideNumber}</span>
-                </td>
-                <td className="border border-brand-200 px-4 py-2 text-sm text-brand-500">
-                  {p.updatedAt}
-                </td>
-                <td className="border border-brand-200 px-4 py-2">
-                  <button
-                    onClick={() => resumePosition(p.deckId, p.slideNumber)}
-                    className="bg-brand-900 text-white px-4 py-1.5 rounded hover:bg-brand-800 text-sm transition"
-                  >
-                    Resume
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="divide-y divide-slate-100">
+          {positions.map((p) => {
+            const deck = decksById[p.deckId];
+            const total = deck?.totalSlides ?? 0;
+            return (
+              <div key={p.id} className="py-2.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-7 h-7 rounded bg-red-50 text-[#dc2626] flex items-center justify-center shrink-0">
+                    <FilePdfIcon className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-slate-900 truncate">
+                      {deck?.name ?? p.deckId}
+                    </p>
+                    <p className="text-xs text-slate-500 tabular-nums">
+                      Slide <span className="font-semibold text-slate-800">{p.slideNumber}</span>
+                      {total > 0 ? ` / ${total}` : ''} · {formatRelativeTime(p.updatedAt)}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onResume(p.deckId, p.slideNumber)}
+                  className="inline-flex items-center gap-1 bg-[#0f172a] text-white px-3 py-1.5 rounded-md hover:bg-accent-600 text-xs font-medium transition shrink-0"
+                >
+                  <PlayIcon className="w-3 h-3" />
+                  Resume
+                </button>
+              </div>
+            );
+          })}
+        </div>
       )}
-      {message && <p className="mt-4 text-brand-600 text-sm">{message}</p>}
+      {message && <p className="mt-3 text-xs text-red-600">{message}</p>}
     </div>
   );
 }
