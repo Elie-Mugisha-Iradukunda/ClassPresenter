@@ -27,7 +27,8 @@ function todayStr(): string {
 }
 
 export function ScheduleOverviewTab({ onOpenCohortTab }: ScheduleOverviewTabProps) {
-  const { t } = useT();
+  const { t, lang } = useT();
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loading, setLoading] = useState(true);
   const today = todayStr();
@@ -80,7 +81,7 @@ export function ScheduleOverviewTab({ onOpenCohortTab }: ScheduleOverviewTabProp
     tomorrow.setDate(tomorrow.getDate() + 1);
     const tms = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
     if (dateStr === tms) return t('time.tomorrow');
-    return new Date(`${dateStr}T00:00:00`).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+    return new Date(`${dateStr}T00:00:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
   };
 
   const EventRow = ({ slot, showDate }: { slot: Slot; showDate: boolean }) => {

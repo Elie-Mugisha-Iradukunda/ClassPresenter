@@ -69,7 +69,8 @@ interface ScheduleManagerProps {
 }
 
 export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
-  const { t } = useT();
+  const { t, lang } = useT();
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [view, setView] = useState<CalView>('day');
   const [anchor, setAnchor] = useState<string>(() => toDateStr(new Date()));
@@ -201,14 +202,14 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
 
   const headerLabel = (() => {
     if (view === 'month') {
-      return parseDate(anchor).toLocaleDateString([], { month: 'long', year: 'numeric' });
+      return parseDate(anchor).toLocaleDateString(locale, { month: 'long', year: 'numeric' });
     }
     if (view === 'week') {
       const start = startOfWeek(anchor);
       const end = addDays(start, 6);
-      return `${parseDate(start).toLocaleDateString([], { day: 'numeric', month: 'short' })} – ${parseDate(end).toLocaleDateString([], { day: 'numeric', month: 'short' })}`;
+      return `${parseDate(start).toLocaleDateString(locale, { day: 'numeric', month: 'short' })} – ${parseDate(end).toLocaleDateString(locale, { day: 'numeric', month: 'short' })}`;
     }
-    return parseDate(anchor).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return parseDate(anchor).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   })();
 
   const renderHourGutter = () => (
