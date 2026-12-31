@@ -3,6 +3,7 @@ import type { Reminder } from '../../../domain/reminders/reminder.entity';
 import { ReminderRepositoryIpc } from '../../../adapters/ipc/reminder.ipc';
 import { formatShortDate } from '../../utils/format';
 import { CalendarIcon, ClipboardIcon } from '../common/Icons';
+import { useT } from '../../../i18n/LanguageProvider';
 
 const reminderRepo = new ReminderRepositoryIpc();
 
@@ -14,6 +15,7 @@ interface RemindersProps {
 
 /** Compact "Up next" list: today's classes and the nearest assignment deadlines. */
 export function Reminders({ cohortId }: RemindersProps) {
+  const { t, lang } = useT();
   const [upcoming, setUpcoming] = useState<Reminder[]>([]);
   const [today, setToday] = useState<Reminder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,16 +45,15 @@ export function Reminders({ cohortId }: RemindersProps) {
   return (
     <section className="bg-surface rounded-xl border border-line p-5">
       <div className="mb-3">
-        <h2 className="text-sm font-semibold text-fg">Up next</h2>
-        <p className="text-xs text-muted mt-0.5">Today's classes and the nearest deadlines.</p>
+        <h2 className="text-sm font-semibold text-fg">{t('upNext.title')}</h2>
+        <p className="text-xs text-muted mt-0.5">{t('upNext.subtitle')}</p>
       </div>
 
       {loading ? (
-        <p className="py-6 text-center text-xs text-faint">Loading…</p>
+        <p className="py-6 text-center text-xs text-faint">{t('common.loading')}</p>
       ) : today.length === 0 && upcoming.length === 0 ? (
         <p className="rounded-lg border border-dashed border-line-strong bg-surface-2 py-6 text-center text-xs text-muted">
-          Nothing scheduled. Add classes under <strong>Schedule</strong> or deadlines under{' '}
-          <strong>Assignments</strong>.
+          {t('upNext.empty')}
         </p>
       ) : (
         <div className="space-y-4">
@@ -60,13 +61,15 @@ export function Reminders({ cohortId }: RemindersProps) {
             <div>
               <h3 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
                 <CalendarIcon className="w-3.5 h-3.5 text-info" />
-                Today's classes
+                {t('home.todayClasses')}
               </h3>
               <ul className="space-y-1.5">
                 {today.map((s) => (
                   <li key={s.id} className="flex items-center justify-between gap-3 text-sm">
                     <span className="truncate text-fg-soft">
-                      {s.dayOfWeek !== undefined ? DAY_LABELS[s.dayOfWeek] : 'Class'}
+                      {s.dayOfWeek !== undefined
+                        ? t(`weekday.${s.dayOfWeek}` as 'weekday.0')
+                        : t('schedule.classWord')}
                     </span>
                     <span className="shrink-0 font-mono text-xs text-muted">
                       {s.startTime}–{s.endTime}
@@ -81,7 +84,7 @@ export function Reminders({ cohortId }: RemindersProps) {
             <div>
               <h3 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
                 <ClipboardIcon className="w-3.5 h-3.5 text-warning" />
-                Due soon
+                {t('upNext.dueSoon')}
               </h3>
               <ul className="space-y-1.5">
                 {upcoming.map((a) => {
@@ -96,8 +99,8 @@ export function Reminders({ cohortId }: RemindersProps) {
                             : 'bg-warning-soft text-warning'
                         }`}
                       >
-                        {overdue ? 'Overdue · ' : ''}
-                        {formatShortDate(a.dueDate)}
+                        {overdue ? `${t('home.overdue')} · ` : ''}
+                        {formatShortDate(a.dueDate, lang)}
                       </span>
                     </li>
                   );

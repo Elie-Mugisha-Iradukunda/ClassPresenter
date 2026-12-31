@@ -8,6 +8,7 @@ import { formatRelativeTime } from '../../utils/format';
 import { FilePdfIcon, PlayIcon } from '../common/Icons';
 import { DurationValue } from '../common/DurationValue';
 import { HelpTip } from '../common/HelpTip';
+import { useT } from '../../../i18n/LanguageProvider';
 
 const deckRepo = new DeckRepositoryIpc();
 const progressRepo = new ProgressRepositoryIpc();
@@ -30,6 +31,7 @@ interface Row {
  * its progress / saved stop point and estimated time left, with a Resume action.
  */
 export function MaterialsOverview({ cohortId, onPresent }: MaterialsOverviewProps) {
+  const { t, lang } = useT();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -74,15 +76,13 @@ export function MaterialsOverview({ cohortId, onPresent }: MaterialsOverviewProp
     <section className="bg-surface rounded-xl border border-line p-5">
       <div className="mb-3">
         <h2 className="flex items-center gap-1.5 text-sm font-semibold text-fg">
-          Course materials
-          <HelpTip label="About this list">
-            Progress is the stop point saved from your last presentation. Time left is estimated from
-            your average pace across presentations of each material — click a time to see minutes,
-            hours and days.
+          {t('matOverview.title')}
+          <HelpTip label={t('matOverview.title')}>
+            {t('matOverview.help')}
           </HelpTip>
         </h2>
         <p className="text-xs text-muted mt-0.5">
-          Where this cohort stopped and how much time is left in each material.
+          {t('matOverview.subtitle')}
         </p>
       </div>
 
@@ -106,9 +106,9 @@ export function MaterialsOverview({ cohortId, onPresent }: MaterialsOverviewProp
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-fg">{deck.name}</p>
                   <p className="text-xs tabular-nums text-muted">
-                    {slide > 0 ? `Slide ${slide}` : 'Not started'}
+                    {slide > 0 ? `${t('common.slide')} ${slide}` : t('common.notStarted')}
                     {deck.totalSlides > 0 ? ` / ${deck.totalSlides}` : ''}
-                    {updatedAt ? ` · ${formatRelativeTime(updatedAt)}` : ''}
+                    {updatedAt ? ` · ${formatRelativeTime(updatedAt, lang)}` : ''}
                   </p>
                   {deck.totalSlides > 0 && (
                     <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-line">
@@ -129,7 +129,7 @@ export function MaterialsOverview({ cohortId, onPresent }: MaterialsOverviewProp
                   className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white transition hover:bg-accent-600"
                 >
                   <PlayIcon className="w-3 h-3" />
-                  {slide > 0 ? 'Resume' : 'Start'}
+                  {slide > 0 ? t('common.resume') : t('common.start')}
                 </button>
               </div>
             );

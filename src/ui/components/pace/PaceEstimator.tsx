@@ -3,6 +3,7 @@ import type { PaceEstimate } from '../../../domain/timing/timing-event.entity';
 import { TimingEventRepositoryIpc } from '../../../adapters/ipc/timing.ipc';
 import { ProgressRepositoryIpc } from '../../../adapters/ipc/progress.ipc';
 import { HelpTip } from '../common/HelpTip';
+import { useT } from '../../../i18n/LanguageProvider';
 
 const timingRepo = new TimingEventRepositoryIpc();
 const progressRepo = new ProgressRepositoryIpc();
@@ -14,6 +15,7 @@ interface PaceEstimatorProps {
 }
 
 export function PaceEstimator({ cohortId, deckId, totalSlides }: PaceEstimatorProps) {
+  const { t } = useT();
   const [estimate, setEstimate] = useState<PaceEstimate | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
@@ -33,17 +35,21 @@ export function PaceEstimator({ cohortId, deckId, totalSlides }: PaceEstimatorPr
       setEstimate(result);
       if (result) {
         setMessage(
-          `Pace: ${(result.averageMsPerSlide / 1000).toFixed(1)}s/slide. ${result.confidence} confidence (${result.sampleSize} samples).`
+          t('pace.message', {
+            avg: (result.averageMsPerSlide / 1000).toFixed(1),
+            confidence: t(`confidence.${result.confidence}` as 'confidence.rough'),
+            samples: result.sampleSize,
+          })
         );
       } else {
-        setMessage('No timing data yet. Navigate through slides to start tracking.');
+        setMessage(t('pace.noDataMsg'));
       }
     } catch (err) {
-      setMessage('Error computing pace: ' + (err as Error).message);
+      setMessage(t('pace.error', { msg: (err as Error).message }));
     } finally {
       setLoading(false);
     }
-  }, [cohortId, deckId, totalSlides]);
+  }, [cohortId, deckId, totalSlides, t]);
 
   useEffect(() => {
     if (!deckId || !totalSlides) return;
@@ -86,16 +92,10 @@ export function PaceEstimator({ cohortId, deckId, totalSlides }: PaceEstimatorPr
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="flex items-center gap-2 text-xl font-semibold text-fg">
-            Pace &amp; Completion Estimator
-            <HelpTip label="How the estimate is calculated">
-              Estimated time left = your average time per slide × slides remaining, computed from how
-              long you dwell on each slide while presenting. Confidence is rough (under 5 samples),
-              moderate (5–19) or high (20+). Gaps over 10 minutes are treated as idle and ignored.
-            </HelpTip>
+            {t('pace.estimatorTitle')}
+            <HelpTip label={t('pace.estimatorTitle')}>{t('pace.help')}</HelpTip>
           </h2>
-          <p className="text-sm text-muted">
-            Auto-estimates completion time based on your slide timing
-          </p>
+          <p className="text-sm text-muted">{t('pace.estimatorSubtitle')}</p>
         </div>
       </div>
 
@@ -104,19 +104,19 @@ export function PaceEstimator({ cohortId, deckId, totalSlides }: PaceEstimatorPr
         <>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
             <div className="p-4 bg-surface rounded border border-line">
-              <p className="text-xs text-muted uppercase">Estimated Time Left</p>
+              <p className="text-xs text-muted uppercase">{t('pace.estLeft')}</p>
               <p className="text-2xl font-bold text-fg font-mono">
                 {formatMinutes(estimate.estimatedRemainingMinutes)}
               </p>
             </div>
             <div className="p-4 bg-surface rounded border border-line">
-              <p className="text-xs text-muted uppercase">Slides Remaining</p>
+              <p className="text-xs text-muted uppercase">{t('pace.slidesRemaining')}</p>
               <p className="text-2xl font-bold text-fg font-mono">
                 {estimate.estimatedRemainingSlides}
               </p>
             </div>
             <div className="p-4 bg-surface rounded border border-line">
-              <p className="text-xs text-muted uppercase">Avg Time per Slide</p>
+              <p className="text-xs text-muted uppercase">{t('pace.avgPerSlide')}</p>
               <p className="text-2xl font-bold text-fg font-mono">
                 {(estimate.averageMsPerSlide / 1000).toFixed(1)}s
               </p>
@@ -124,29 +124,26 @@ export function PaceEstimator({ cohortId, deckId, totalSlides }: PaceEstimatorPr
           </div>
           <div className="mt-4 p-3 rounded border border-line bg-surface">
             <p className="text-xs font-medium text-fg-soft mb-1">
-              Confidence:{" "}
+              {t('pace.confidenceLabel')}{' '}
               <span className={`font-bold ${confidenceColor(estimate.confidence)}`}>
-                {estimate.confidence}
+                {t(`confidence.${estimate.confidence}` as 'confidence.rough')}
               </span>
             </p>
             <p className="text-xs text-muted">
-              Based on {estimate.sampleSize} timed slide event(s).
+              {t('pace.basedOn', { count: estimate.sampleSize })}{' '}
               {estimate.confidence === 'rough'
-                ? 'Navigate through more slides for a more accurate estimate.'
+                ? t('pace.confRoughHint')
                 : estimate.confidence === 'moderate'
-                ? 'Getting clearer — keep teaching.'
-                : 'Reliable estimate.'}
+                ? t('pace.confModerateHint')
+                : t('pace.confHighHint')}
             </p>
           </div>
         </>
       ) : (
         <>
           <div className="text-center py-8">
-            <p className="text-muted">No timing data yet.</p>
-            <p className="text-xs text-faint mt-2">
-              Navigate through slides (arrow keys, space, clicker) and we'll
-              automatically estimate your completion time.
-            </p>
+            <p className="text-muted">{t('pace.noData')}</p>
+            <p className="text-xs text-faint mt-2">{t('pace.noDataHint')}</p>
           </div>
         </>
       )}
