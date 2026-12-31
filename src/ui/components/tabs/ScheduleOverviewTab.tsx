@@ -51,20 +51,20 @@ export function ScheduleOverviewTab({ onOpenCohortTab }: ScheduleOverviewTabProp
   }, [load]);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#f3f6fa] p-6">
+    <div className="flex-1 overflow-y-auto bg-canvas p-6">
       <div className="max-w-5xl mx-auto space-y-5">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900 flex items-center gap-2">
-            <CalendarIcon className="w-5 h-5 text-[#2563eb]" />
+          <h1 className="text-xl font-semibold text-fg flex items-center gap-2">
+            <CalendarIcon className="w-5 h-5 text-info" />
             Weekly Timetable
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-sm text-muted mt-0.5">
             All scheduled classes across cohorts. Click a class to open its cohort tab.
           </p>
         </div>
 
         {loading ? (
-          <div className="bg-white rounded-xl border border-[#d8e0ea] py-12 text-center text-sm text-slate-400">
+          <div className="bg-surface rounded-xl border border-line py-12 text-center text-sm text-faint">
             Loading timetable…
           </div>
         ) : (
@@ -75,20 +75,20 @@ export function ScheduleOverviewTab({ onOpenCohortTab }: ScheduleOverviewTabProp
               return (
                 <section
                   key={day}
-                  className={`bg-white rounded-xl border p-4 ${
-                    isToday ? 'border-accent-600 ring-1 ring-accent-600/20' : 'border-[#d8e0ea]'
+                  className={`bg-surface rounded-xl border p-4 ${
+                    isToday ? 'border-accent-600 ring-1 ring-accent-600/20' : 'border-line'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
-                    <h2 className="text-sm font-semibold text-slate-900">{DAY_LABELS[day]}</h2>
+                  <div className="flex items-center justify-between mb-3 pb-2 border-b border-line">
+                    <h2 className="text-sm font-semibold text-fg">{DAY_LABELS[day]}</h2>
                     {isToday && (
-                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent-100 text-accent-700">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-soft text-sky">
                         Today
                       </span>
                     )}
                   </div>
                   {daySlots.length === 0 ? (
-                    <p className="text-xs text-slate-400 py-3">No classes</p>
+                    <p className="text-xs text-faint py-3">No classes</p>
                   ) : (
                     <div className="space-y-2">
                       {daySlots.map(({ schedule, cohort }) => {
@@ -98,18 +98,18 @@ export function ScheduleOverviewTab({ onOpenCohortTab }: ScheduleOverviewTabProp
                             key={schedule.id}
                             type="button"
                             onClick={() => onOpenCohortTab(cohort.id, cohort.name)}
-                            className="w-full text-left p-2.5 rounded-lg bg-[#f8fafc] border border-slate-200 hover:border-accent-600/60 hover:bg-sky-50/40 transition"
+                            className="w-full text-left p-2.5 rounded-lg bg-surface-2 border border-line hover:border-accent-600/60 hover:bg-sky-soft/40 transition"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-mono font-semibold text-slate-800">
+                              <span className="text-xs font-mono font-semibold text-fg">
                                 {schedule.startTime} – {schedule.endTime}
                               </span>
-                              <span className="text-[11px] text-slate-500">
+                              <span className="text-[11px] text-muted">
                                 {dur > 0 ? `${dur.toFixed(1)}h` : '—'}
                               </span>
                             </div>
-                            <p className="text-sm font-medium text-slate-900 mt-1 truncate">{cohort.name}</p>
-                            <p className="text-[11px] text-slate-500">
+                            <p className="text-sm font-medium text-fg mt-1 truncate">{cohort.name}</p>
+                            <p className="text-[11px] text-muted">
                               {cohort.type}
                               {cohort.room ? ` · Room ${cohort.room}` : ''}
                             </p>

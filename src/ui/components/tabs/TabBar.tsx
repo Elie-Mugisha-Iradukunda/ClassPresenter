@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, type ReactNode } from 'react';
 import type { Tab } from './tab-types';
+import { ThemeToggle } from '../common/ThemeToggle';
 import {
   CalendarIcon,
   ClipboardIcon,
@@ -21,12 +22,12 @@ interface TabBarProps {
 }
 
 const NEW_TAB_ITEMS: Array<{ action: NewTabAction; label: string; icon: ReactNode }> = [
-  { action: 'pdf', label: 'Open PDF', icon: <FilePdfIcon className="w-4 h-4 text-[#dc2626]" /> },
-  { action: 'cohort', label: 'New Cohort', icon: <PlusIcon className="w-4 h-4 text-[#0f766e]" /> },
-  { action: 'cohorts', label: 'Cohorts', icon: <UsersIcon className="w-4 h-4 text-[#334155]" /> },
-  { action: 'assignments', label: 'Assignments', icon: <ClipboardIcon className="w-4 h-4 text-[#d97706]" /> },
-  { action: 'schedule', label: 'Schedule', icon: <CalendarIcon className="w-4 h-4 text-[#2563eb]" /> },
-  { action: 'pace', label: 'Pace Overview', icon: <ClockIcon className="w-4 h-4 text-[#7c3aed]" /> },
+  { action: 'pdf', label: 'Open PDF', icon: <FilePdfIcon className="w-4 h-4 text-danger" /> },
+  { action: 'cohort', label: 'New Cohort', icon: <PlusIcon className="w-4 h-4 text-success" /> },
+  { action: 'cohorts', label: 'Cohorts', icon: <UsersIcon className="w-4 h-4 text-fg-soft" /> },
+  { action: 'assignments', label: 'Assignments', icon: <ClipboardIcon className="w-4 h-4 text-warning" /> },
+  { action: 'schedule', label: 'Schedule', icon: <CalendarIcon className="w-4 h-4 text-info" /> },
+  { action: 'pace', label: 'Pace Overview', icon: <ClockIcon className="w-4 h-4 text-purple" /> },
 ];
 
 const FIRST_HOME_TAB_ID = 'home-1';
@@ -35,55 +36,55 @@ function TabTypeBadge({ type }: { type: Tab['type'] }) {
   switch (type) {
     case 'home':
       return (
-        <span className="w-5 h-5 rounded-[5px] bg-[#0f172a] text-white flex items-center justify-center shrink-0">
+        <span className="w-5 h-5 rounded-[5px] bg-primary text-white flex items-center justify-center shrink-0">
           <HomeIcon className="w-3 h-3" />
         </span>
       );
     case 'presentation':
       return (
-        <span className="px-1 h-[18px] rounded-[3px] bg-[#dc2626] text-white text-[9px] font-bold tracking-tight flex items-center justify-center shrink-0">
+        <span className="px-1 h-[18px] rounded-[3px] bg-danger-solid text-white text-[9px] font-bold tracking-tight flex items-center justify-center shrink-0">
           PDF
         </span>
       );
     case 'cohort':
       return (
-        <span className="w-4 h-4 rounded-[4px] bg-[#0284c7] text-white flex items-center justify-center shrink-0">
+        <span className="w-4 h-4 rounded-[4px] bg-sky-solid text-white flex items-center justify-center shrink-0">
           <UsersIcon className="w-2.5 h-2.5" />
         </span>
       );
     case 'cohorts':
       return (
-        <span className="w-4 h-4 rounded-[4px] bg-[#334155] text-white flex items-center justify-center shrink-0">
+        <span className="w-4 h-4 rounded-[4px] bg-slate-solid text-white flex items-center justify-center shrink-0">
           <UsersIcon className="w-2.5 h-2.5" />
         </span>
       );
     case 'cohort-form':
       return (
-        <span className="w-4 h-4 rounded-[4px] bg-[#0f766e] text-white flex items-center justify-center shrink-0">
+        <span className="w-4 h-4 rounded-[4px] bg-success-solid text-white flex items-center justify-center shrink-0">
           <PlusIcon className="w-2.5 h-2.5" />
         </span>
       );
     case 'assignments':
       return (
-        <span className="w-4 h-4 rounded-[4px] bg-[#d97706] text-white flex items-center justify-center shrink-0">
+        <span className="w-4 h-4 rounded-[4px] bg-warning-solid text-white flex items-center justify-center shrink-0">
           <ClipboardIcon className="w-2.5 h-2.5" />
         </span>
       );
     case 'schedule':
       return (
-        <span className="w-4 h-4 rounded-[4px] bg-[#2563eb] text-white flex items-center justify-center shrink-0">
+        <span className="w-4 h-4 rounded-[4px] bg-info-solid text-white flex items-center justify-center shrink-0">
           <CalendarIcon className="w-2.5 h-2.5" />
         </span>
       );
     case 'pace':
       return (
-        <span className="w-4 h-4 rounded-[4px] bg-[#7c3aed] text-white flex items-center justify-center shrink-0">
+        <span className="w-4 h-4 rounded-[4px] bg-purple-solid text-white flex items-center justify-center shrink-0">
           <ClockIcon className="w-2.5 h-2.5" />
         </span>
       );
     default:
       return (
-        <span className="w-4 h-4 rounded-[4px] bg-brand-600 text-white flex items-center justify-center shrink-0">
+        <span className="w-4 h-4 rounded-[4px] bg-slate-solid text-white flex items-center justify-center shrink-0">
           <FilePdfIcon className="w-2.5 h-2.5" />
         </span>
       );
@@ -161,7 +162,7 @@ export function TabBar({
 
   return (
     <header
-      className="fixed top-0 left-0 right-0 z-50 h-10 bg-[#e6ecf3] border-b border-[#d0d9e4] flex items-end select-none app-drag"
+      className="fixed top-0 left-0 right-0 z-50 h-10 bg-chrome border-b border-line flex items-end select-none app-drag"
       onDoubleClick={() => void handleMaximize()}
     >
       {/* WPS-style connected tab strip */}
@@ -189,8 +190,8 @@ export function TabBar({
                 isFirstHome ? 'min-w-[44px]' : 'max-w-[220px]'
               } ${
                 isActive
-                  ? 'bg-white text-slate-900 font-medium rounded-t-lg border border-[#d0d9e4] border-b-white -mb-px z-10 shadow-[0_-1px_3px_rgba(15,23,42,0.04)]'
-                  : 'text-slate-600 hover:bg-[#dce4ee] hover:text-slate-900 rounded-t-lg'
+                  ? 'bg-surface text-fg font-medium rounded-t-lg border border-line border-b-surface -mb-px z-10 shadow-[0_-1px_3px_rgba(15,23,42,0.04)]'
+                  : 'text-muted hover:bg-chrome-hover hover:text-fg rounded-t-lg'
               }`}
             >
               <TabTypeBadge type={tab.type} />
@@ -203,7 +204,7 @@ export function TabBar({
                     e.stopPropagation();
                     handleTabClose(tab.id);
                   }}
-                  className={`w-4 h-4 rounded flex items-center justify-center text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition shrink-0 ${
+                  className={`w-4 h-4 rounded flex items-center justify-center text-faint hover:bg-line hover:text-fg transition shrink-0 ${
                     isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                   }`}
                   aria-label={`Close ${tab.title}`}
@@ -215,7 +216,7 @@ export function TabBar({
               )}
 
               {!isActive && !nextIsActive && idx < tabs.length - 1 && (
-                <span className="absolute right-0 top-2 bottom-2 w-px bg-[#c4cfdc]" />
+                <span className="absolute right-0 top-2 bottom-2 w-px bg-line" />
               )}
             </div>
           );
@@ -228,7 +229,7 @@ export function TabBar({
         <button
           type="button"
           onClick={() => setMenuOpen((open) => !open)}
-          className="flex items-center justify-center w-7 h-7 mb-0.5 ml-1 rounded-md text-slate-600 hover:bg-[#d7e0ea] hover:text-slate-900 transition"
+          className="flex items-center justify-center w-7 h-7 mb-0.5 ml-1 rounded-md text-muted hover:bg-chrome-hover hover:text-fg transition"
           aria-label="New tab"
           aria-haspopup="menu"
           aria-expanded={menuOpen}
@@ -242,7 +243,7 @@ export function TabBar({
             <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
             <div
               role="menu"
-              className="absolute top-9 left-2 z-50 w-52 py-1 bg-white border border-[#d0d9e4] rounded-lg shadow-lg"
+              className="absolute top-9 left-2 z-50 w-52 py-1 bg-surface border border-line rounded-lg shadow-lg"
             >
               {NEW_TAB_ITEMS.map((item) => (
                 <button
@@ -253,7 +254,7 @@ export function TabBar({
                     setMenuOpen(false);
                     onNewTab(item.action);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-1.5 text-[13px] text-slate-700 hover:bg-slate-100 transition text-left"
+                  className="w-full flex items-center gap-2.5 px-3 py-1.5 text-[13px] text-fg-soft hover:bg-surface-3 transition text-left"
                 >
                   {item.icon}
                   {item.label}
@@ -264,12 +265,17 @@ export function TabBar({
         )}
       </div>
 
+      {/* Theme switcher */}
+      <div className="flex items-center h-full px-1.5 app-no-drag shrink-0">
+        <ThemeToggle />
+      </div>
+
       {/* Windows-style frameless window controls */}
       <div className="flex items-center h-full app-no-drag shrink-0">
         <button
           type="button"
           onClick={() => void handleMinimize()}
-          className="w-11 h-full flex items-center justify-center text-slate-600 hover:bg-[#d4dde8] hover:text-slate-900 transition"
+          className="w-11 h-full flex items-center justify-center text-muted hover:bg-chrome-hover hover:text-fg transition"
           title="Minimize"
           aria-label="Minimize window"
         >
@@ -280,7 +286,7 @@ export function TabBar({
         <button
           type="button"
           onClick={() => void handleMaximize()}
-          className="w-11 h-full flex items-center justify-center text-slate-600 hover:bg-[#d4dde8] hover:text-slate-900 transition"
+          className="w-11 h-full flex items-center justify-center text-muted hover:bg-chrome-hover hover:text-fg transition"
           title={isMaximized ? 'Restore Down' : 'Maximize'}
           aria-label={isMaximized ? 'Restore window' : 'Maximize window'}
         >
@@ -298,7 +304,7 @@ export function TabBar({
         <button
           type="button"
           onClick={() => void handleClose()}
-          className="w-11 h-full flex items-center justify-center text-slate-600 hover:bg-[#e81123] hover:text-white transition"
+          className="w-11 h-full flex items-center justify-center text-muted hover:bg-[#e81123] hover:text-white transition"
           title="Close"
           aria-label="Close window"
         >

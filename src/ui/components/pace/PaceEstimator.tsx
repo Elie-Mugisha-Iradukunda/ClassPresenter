@@ -68,24 +68,24 @@ export function PaceEstimator({ cohortId, deckId, totalSlides }: PaceEstimatorPr
   const confidenceColor = (conf: string): string => {
     switch (conf) {
       case 'high':
-        return 'text-brand-900';
+        return 'text-fg';
       case 'moderate':
-        return 'text-brand-600';
+        return 'text-muted';
       case 'rough':
-        return 'text-brand-400';
+        return 'text-faint';
       default:
-        return 'text-brand-600';
+        return 'text-muted';
     }
   };
 
   if (!deckId) return null;
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow mt-8">
+    <div className="bg-surface p-6 rounded-lg shadow mt-8">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-semibold text-brand-900">Pace & Completion Estimator</h2>
-          <p className="text-sm text-brand-600">
+          <h2 className="text-xl font-semibold text-fg">Pace & Completion Estimator</h2>
+          <p className="text-sm text-muted">
             Auto-estimates completion time based on your slide timing
           </p>
         </div>
@@ -95,33 +95,33 @@ export function PaceEstimator({ cohortId, deckId, totalSlides }: PaceEstimatorPr
       {estimate ? (
         <>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-            <div className="p-4 bg-white rounded border border-brand-200">
-              <p className="text-xs text-brand-500 uppercase">Estimated Time Left</p>
-              <p className="text-2xl font-bold text-brand-900 font-mono">
+            <div className="p-4 bg-surface rounded border border-line">
+              <p className="text-xs text-muted uppercase">Estimated Time Left</p>
+              <p className="text-2xl font-bold text-fg font-mono">
                 {formatMinutes(estimate.estimatedRemainingMinutes)}
               </p>
             </div>
-            <div className="p-4 bg-white rounded border border-brand-200">
-              <p className="text-xs text-brand-500 uppercase">Slides Remaining</p>
-              <p className="text-2xl font-bold text-brand-900 font-mono">
+            <div className="p-4 bg-surface rounded border border-line">
+              <p className="text-xs text-muted uppercase">Slides Remaining</p>
+              <p className="text-2xl font-bold text-fg font-mono">
                 {estimate.estimatedRemainingSlides}
               </p>
             </div>
-            <div className="p-4 bg-white rounded border border-brand-200">
-              <p className="text-xs text-brand-500 uppercase">Avg Time per Slide</p>
-              <p className="text-2xl font-bold text-brand-900 font-mono">
+            <div className="p-4 bg-surface rounded border border-line">
+              <p className="text-xs text-muted uppercase">Avg Time per Slide</p>
+              <p className="text-2xl font-bold text-fg font-mono">
                 {(estimate.averageMsPerSlide / 1000).toFixed(1)}s
               </p>
             </div>
           </div>
-          <div className="mt-4 p-3 rounded border border-brand-200 bg-white">
-            <p className="text-xs font-medium text-brand-700 mb-1">
+          <div className="mt-4 p-3 rounded border border-line bg-surface">
+            <p className="text-xs font-medium text-fg-soft mb-1">
               Confidence:{" "}
               <span className={`font-bold ${confidenceColor(estimate.confidence)}`}>
                 {estimate.confidence}
               </span>
             </p>
-            <p className="text-xs text-brand-600">
+            <p className="text-xs text-muted">
               Based on {estimate.sampleSize} timed slide event(s).
               {estimate.confidence === 'rough'
                 ? 'Navigate through more slides for a more accurate estimate.'
@@ -134,8 +134,8 @@ export function PaceEstimator({ cohortId, deckId, totalSlides }: PaceEstimatorPr
       ) : (
         <>
           <div className="text-center py-8">
-            <p className="text-brand-600">No timing data yet.</p>
-            <p className="text-xs text-brand-400 mt-2">
+            <p className="text-muted">No timing data yet.</p>
+            <p className="text-xs text-faint mt-2">
               Navigate through slides (arrow keys, space, clicker) and we'll
               automatically estimate your completion time.
             </p>
@@ -144,7 +144,7 @@ export function PaceEstimator({ cohortId, deckId, totalSlides }: PaceEstimatorPr
       )}
 
       {message && !loading && (
-        <p className="mt-4 text-brand-600 text-sm">{message}</p>
+        <p className="mt-4 text-muted text-sm">{message}</p>
       )}
     </div>
   );

@@ -1,10 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Cohort, CohortType } from '../../../domain/cohorts/cohort.entity';
 import { CohortRepositoryIpc } from '../../../adapters/ipc/cohort.ipc';
-import { DeckRepositoryIpc } from '../../../adapters/ipc/deck.ipc';
 import { DeckManager } from '../deck/DeckManager';
-import { ProgressTracker } from '../cohort/ProgressTracker';
-import { SavedPositions } from '../cohort/SavedPositions';
+import { MaterialsOverview } from '../cohort/MaterialsOverview';
 import { AssignmentManager } from '../assignment/AssignmentManager';
 import { ScheduleManager } from '../schedule/ScheduleManager';
 import { Reminders } from '../reminders/Reminders';
@@ -19,7 +17,6 @@ import {
 } from '../common/Icons';
 
 const cohortRepo = new CohortRepositoryIpc();
-const deckRepo = new DeckRepositoryIpc();
 
 type CohortSection = 'overview' | 'materials' | 'assignments' | 'schedule' | 'pace';
 
@@ -121,19 +118,9 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
     [onPresent, cohortId]
   );
 
-  const handleResume = useCallback(
-    async (deckId: string, _slideNumber: number) => {
-      const deck = await deckRepo.get(deckId);
-      setSelectedDeckId(deckId);
-      setTotalSlides(deck?.totalSlides ?? 0);
-      onPresent(deckId, cohortId);
-    },
-    [onPresent, cohortId]
-  );
-
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-full text-slate-500 text-sm">
+      <div className="flex items-center justify-center h-full text-muted text-sm">
         Loading cohort…
       </div>
     );
@@ -141,13 +128,13 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
 
   if (error || !cohort) {
     return (
-      <div className="flex-1 bg-[#f3f6fa] flex flex-col items-center justify-center p-8">
-        <div className="bg-white p-8 rounded-xl border border-[#d8e0ea] text-center">
-          <h2 className="text-lg font-semibold text-slate-900 mb-2">{error || 'Cohort not found'}</h2>
+      <div className="flex-1 bg-canvas flex flex-col items-center justify-center p-8">
+        <div className="bg-surface p-8 rounded-xl border border-line text-center">
+          <h2 className="text-lg font-semibold text-fg mb-2">{error || 'Cohort not found'}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="bg-[#0f172a] text-white px-4 py-2 rounded-lg hover:bg-[#1e293b] transition text-sm mt-3"
+            className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition text-sm mt-3"
           >
             Close Tab
           </button>
@@ -165,26 +152,26 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
   ];
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 bg-[#f3f6fa]">
+    <div className="flex-1 flex flex-col min-h-0 bg-canvas">
       {/* WPS-style white ribbon header merged below active tab */}
-      <div className="bg-white border-b border-[#d0d9e4] px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div className="bg-surface border-b border-line px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-[#0f172a] flex items-center justify-center text-white text-sm font-semibold shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-white text-sm font-semibold shrink-0">
             {cohort.name.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-slate-900 truncate">{cohort.name}</h2>
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 shrink-0">
+              <h2 className="text-sm font-semibold text-fg truncate">{cohort.name}</h2>
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-surface-3 text-muted shrink-0">
                 {cohort.type}
               </span>
               {cohort.room && (
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-50 text-accent-700 shrink-0">
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-soft text-sky shrink-0">
                   Room {cohort.room}
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-muted">
               {cohort.scheduleDate ? cohort.scheduleDate : 'No session label'}
               {cohort.scheduleTime ? ` · ${cohort.scheduleTime}` : ''}
             </p>
@@ -192,7 +179,7 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
         </div>
 
         {/* Sub-navigation pills */}
-        <div className="flex items-center gap-1 bg-[#f1f5f9] p-1 rounded-lg">
+        <div className="flex items-center gap-1 bg-surface-3 p-1 rounded-lg">
           {navItems.map((item) => (
             <button
               key={item.id}
@@ -200,8 +187,8 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
               onClick={() => setSection(item.id)}
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition ${
                 section === item.id
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-surface text-fg shadow-xs'
+                  : 'text-muted hover:text-fg'
               }`}
             >
               {item.icon}
@@ -213,7 +200,7 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
         <button
           type="button"
           onClick={() => setIsEditing((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#d0d9e4] bg-white text-slate-700 hover:bg-slate-50 text-xs font-medium transition"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line bg-surface text-fg-soft hover:bg-surface-2 text-xs font-medium transition"
         >
           <EditIcon className="w-3.5 h-3.5" />
           {isEditing ? 'Close Edit' : 'Edit Cohort'}
@@ -227,25 +214,25 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
           {isEditing && (
             <form
               onSubmit={(e) => void handleSaveCohort(e)}
-              className="bg-white rounded-xl border border-accent-600/40 p-5 space-y-4"
+              className="bg-surface rounded-xl border border-accent-600/40 p-5 space-y-4"
             >
-              <h3 className="text-sm font-semibold text-slate-900">Edit Cohort Details</h3>
+              <h3 className="text-sm font-semibold text-fg">Edit Cohort Details</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
                 <div className="lg:col-span-2">
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Cohort Name *</label>
+                  <label className="block text-xs font-medium text-fg-soft mb-1">Cohort Name *</label>
                   <input
                     type="text"
                     value={editForm.name}
                     onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                    className="w-full border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+                    className="w-full border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Session Type</label>
+                  <label className="block text-xs font-medium text-fg-soft mb-1">Session Type</label>
                   <select
                     value={editForm.type}
                     onChange={(e) => setEditForm({ ...editForm, type: e.target.value as CohortType })}
-                    className="w-full border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+                    className="w-full border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
                   >
                     <option value="Day">Day</option>
                     <option value="Evening">Evening</option>
@@ -253,38 +240,38 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Start Time</label>
+                  <label className="block text-xs font-medium text-fg-soft mb-1">Start Time</label>
                   <input
                     type="time"
                     value={editForm.scheduleTime}
                     onChange={(e) => setEditForm({ ...editForm, scheduleTime: e.target.value })}
-                    className="w-full border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+                    className="w-full border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Room</label>
+                  <label className="block text-xs font-medium text-fg-soft mb-1">Room</label>
                   <input
                     type="text"
                     value={editForm.room}
                     onChange={(e) => setEditForm({ ...editForm, room: e.target.value })}
                     placeholder="e.g., Hall A"
-                    className="w-full border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+                    className="w-full border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
                   />
                 </div>
               </div>
-              {editError && <p className="text-xs text-red-600">{editError}</p>}
+              {editError && <p className="text-xs text-danger">{editError}</p>}
               <div className="flex gap-2">
                 <button
                   type="submit"
                   disabled={savingEdit}
-                  className="bg-[#0f172a] text-white px-4 py-1.5 rounded-md text-xs font-medium hover:bg-[#1e293b] disabled:opacity-50"
+                  className="bg-primary text-white px-4 py-1.5 rounded-md text-xs font-medium hover:bg-primary-hover disabled:opacity-50"
                 >
                   {savingEdit ? 'Saving…' : 'Save Changes'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsEditing(false)}
-                  className="bg-slate-200 text-slate-700 px-4 py-1.5 rounded-md text-xs font-medium hover:bg-slate-300"
+                  className="bg-line text-fg-soft px-4 py-1.5 rounded-md text-xs font-medium hover:bg-line-strong"
                 >
                   Cancel
                 </button>
@@ -294,30 +281,11 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
 
           {section === 'overview' && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              <div className="lg:col-span-2 space-y-5">
-                <DeckManager
-                  cohortId={cohortId}
-                  selectedDeckId={selectedDeckId}
-                  onSelectDeck={handleSelectDeck}
-                  onPresent={handlePresentDeck}
-                  onDeckAdded={(deck) => {
-                    if (!selectedDeckId) {
-                      setSelectedDeckId(deck.id);
-                      setTotalSlides(deck.totalSlides);
-                    }
-                  }}
-                />
-                <SavedPositions cohortId={cohortId} onResume={handleResume} />
+              <div className="lg:col-span-2">
+                <MaterialsOverview cohortId={cohortId} onPresent={handlePresentDeck} />
               </div>
-              <div className="space-y-5">
+              <div>
                 <Reminders cohortId={cohortId} />
-                {selectedDeckId && (
-                  <PaceEstimator
-                    cohortId={cohortId}
-                    deckId={selectedDeckId}
-                    totalSlides={totalSlides}
-                  />
-                )}
               </div>
             </div>
           )}
@@ -336,9 +304,6 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
                   }
                 }}
               />
-              {selectedDeckId && (
-                <ProgressTracker cohortId={cohortId} deckId={selectedDeckId} />
-              )}
             </div>
           )}
 
@@ -355,14 +320,11 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
                 onPresent={handlePresentDeck}
               />
               {selectedDeckId && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                  <PaceEstimator
-                    cohortId={cohortId}
-                    deckId={selectedDeckId}
-                    totalSlides={totalSlides}
-                  />
-                  <ProgressTracker cohortId={cohortId} deckId={selectedDeckId} />
-                </div>
+                <PaceEstimator
+                  cohortId={cohortId}
+                  deckId={selectedDeckId}
+                  totalSlides={totalSlides}
+                />
               )}
             </div>
           )}

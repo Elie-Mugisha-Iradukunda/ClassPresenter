@@ -54,3 +54,19 @@ export function scheduleDurationHours(startTime: string, endTime: string): numbe
   if ([sh, sm, eh, em].some((n) => Number.isNaN(n))) return 0;
   return (eh * 60 + em - (sh * 60 + sm)) / 60;
 }
+
+export interface DurationBreakdown {
+  minutes: number;
+  hours: number;
+  days: number;
+}
+
+/** Break a minute value into rounded minutes / hours / days for the duration popover. */
+export function toDurationBreakdown(minutes: number): DurationBreakdown {
+  const safe = Math.max(0, minutes);
+  return {
+    minutes: Math.round(safe),
+    hours: Math.round((safe / 60) * 10) / 10,
+    days: Math.round((safe / (60 * 24)) * 10) / 10,
+  };
+}

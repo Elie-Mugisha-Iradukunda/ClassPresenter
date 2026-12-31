@@ -109,11 +109,11 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
   todayStart.setHours(0, 0, 0, 0);
 
   return (
-    <div className="bg-white rounded-xl border border-[#d8e0ea] p-5">
+    <div className="bg-surface rounded-xl border border-line p-5">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Assignments</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h2 className="text-base font-semibold text-fg">Assignments</h2>
+          <p className="text-xs text-muted mt-0.5">
             Track release and due dates for this cohort.
           </p>
         </div>
@@ -124,7 +124,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
               setEditingId('new');
               setFormData({ id: '', title: '', description: '', release_date: '', due_date: '' });
             }}
-            className="inline-flex items-center gap-1 bg-[#0f172a] text-white px-3 py-1.5 rounded-lg hover:bg-[#1e293b] transition text-xs font-medium"
+            className="inline-flex items-center gap-1 bg-primary text-white px-3 py-1.5 rounded-lg hover:bg-primary-hover transition text-xs font-medium"
           >
             <PlusIcon className="w-3.5 h-3.5" />
             Add Assignment
@@ -135,16 +135,16 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
       {editingId && (
         <form
           onSubmit={(e) => void handleSubmit(e)}
-          className="mb-4 p-4 bg-[#f8fafc] border border-slate-200 rounded-lg space-y-3"
+          className="mb-4 p-4 bg-surface-2 border border-line rounded-lg space-y-3"
         >
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
             {editingId === 'new' ? 'New Assignment' : 'Edit Assignment'}
           </h3>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Title *</label>
+            <label className="block text-xs font-medium text-fg-soft mb-1">Title *</label>
             <input
               type="text"
-              className="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+              className="w-full bg-surface border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               placeholder="e.g., Chapter 5 Reading"
@@ -153,28 +153,28 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Release Date</label>
+              <label className="block text-xs font-medium text-fg-soft mb-1">Release Date</label>
               <input
                 type="date"
-                className="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+                className="w-full bg-surface border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
                 value={formData.release_date}
                 onChange={(e) => setFormData({ ...formData, release_date: e.target.value })}
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Due Date</label>
+              <label className="block text-xs font-medium text-fg-soft mb-1">Due Date</label>
               <input
                 type="date"
-                className="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+                className="w-full bg-surface border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
                 value={formData.due_date}
                 onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Description</label>
+            <label className="block text-xs font-medium text-fg-soft mb-1">Description</label>
             <textarea
-              className="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+              className="w-full bg-surface border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               rows={2}
@@ -184,7 +184,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
           <div className="flex gap-2">
             <button
               type="submit"
-              className="bg-[#0f172a] text-white px-3.5 py-1.5 rounded-md hover:bg-[#1e293b] transition text-xs font-medium"
+              className="bg-primary text-white px-3.5 py-1.5 rounded-md hover:bg-primary-hover transition text-xs font-medium"
             >
               {editingId === 'new' ? 'Create' : 'Save Changes'}
             </button>
@@ -194,7 +194,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
                 setEditingId(null);
                 setFormData({ id: '', title: '', description: '', release_date: '', due_date: '' });
               }}
-              className="bg-slate-200 text-slate-700 px-3.5 py-1.5 rounded-md hover:bg-slate-300 transition text-xs font-medium"
+              className="bg-line text-fg-soft px-3.5 py-1.5 rounded-md hover:bg-line-strong transition text-xs font-medium"
             >
               Cancel
             </button>
@@ -203,11 +203,11 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
       )}
 
       {assignments.length === 0 && !editingId ? (
-        <p className="text-xs text-slate-500 text-center py-6 bg-[#f8fafc] rounded-lg border border-dashed border-[#cbd5e1]">
+        <p className="text-xs text-muted text-center py-6 bg-surface-2 rounded-lg border border-dashed border-line-strong">
           No assignments for this cohort yet.
         </p>
       ) : (
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-line">
           {assignments.map((a) => {
             const isOverdue = a.dueDate ? new Date(`${a.dueDate}T23:59:59`) < todayStart : false;
             const confirming = confirmDeleteId === a.id;
@@ -215,17 +215,17 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
               <div key={a.id} className="py-3 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium text-slate-900">{a.title}</span>
+                    <span className="text-sm font-medium text-fg">{a.title}</span>
                     {isOverdue && (
-                      <span className="text-[10px] font-medium bg-red-50 text-red-700 border border-red-200 px-1.5 py-0.5 rounded-full">
+                      <span className="text-[10px] font-medium bg-danger-soft text-danger border border-danger-border px-1.5 py-0.5 rounded-full">
                         Overdue
                       </span>
                     )}
                   </div>
                   {a.description && (
-                    <p className="text-xs text-slate-500 mt-0.5">{a.description}</p>
+                    <p className="text-xs text-muted mt-0.5">{a.description}</p>
                   )}
-                  <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                  <p className="text-[11px] text-muted mt-1 tabular-nums">
                     Released: {formatShortDate(a.releaseDate)} · Due: {formatShortDate(a.dueDate)}
                   </p>
                 </div>
@@ -242,7 +242,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="px-2 py-1 rounded bg-slate-100 text-slate-600 text-[11px] hover:bg-slate-200"
+                        className="px-2 py-1 rounded bg-surface-3 text-muted text-[11px] hover:bg-line"
                       >
                         Cancel
                       </button>
@@ -252,7 +252,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
                       <button
                         type="button"
                         onClick={() => handleEdit(a)}
-                        className="p-1.5 rounded-md text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition"
+                        className="p-1.5 rounded-md text-faint hover:text-fg hover:bg-surface-3 transition"
                         title="Edit assignment"
                       >
                         <EditIcon className="w-3.5 h-3.5" />
@@ -260,7 +260,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(a.id)}
-                        className="p-1.5 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
+                        className="p-1.5 rounded-md text-faint hover:text-danger hover:bg-danger-soft transition"
                         title="Delete assignment"
                       >
                         <TrashIcon className="w-3.5 h-3.5" />
@@ -278,8 +278,8 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
         <p
           className={`mt-3 text-xs px-3 py-1.5 rounded-md border ${
             message.kind === 'err'
-              ? 'bg-red-50 text-red-700 border-red-200'
-              : 'bg-accent-100/60 text-accent-700 border-accent-600/20'
+              ? 'bg-danger-soft text-danger border-danger-border'
+              : 'bg-sky-soft/60 text-sky border-accent-600/20'
           }`}
         >
           {message.text}

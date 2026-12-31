@@ -116,11 +116,11 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
     DAYS_OF_WEEK.find((d) => d.value === dayOfWeek)?.label ?? 'Unknown';
 
   return (
-    <div className="bg-white rounded-xl border border-[#d8e0ea] p-5">
+    <div className="bg-surface rounded-xl border border-line p-5">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Teaching Schedule</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h2 className="text-base font-semibold text-fg">Teaching Schedule</h2>
+          <p className="text-xs text-muted mt-0.5">
             Weekly recurring class sessions for this cohort.
           </p>
         </div>
@@ -131,7 +131,7 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
               setEditingId('new');
               setFormData({ id: '', day_of_week: 1, start_time: '08:00', end_time: '10:00' });
             }}
-            className="inline-flex items-center gap-1 bg-[#0f172a] text-white px-3 py-1.5 rounded-lg hover:bg-[#1e293b] transition text-xs font-medium"
+            className="inline-flex items-center gap-1 bg-primary text-white px-3 py-1.5 rounded-lg hover:bg-primary-hover transition text-xs font-medium"
           >
             <PlusIcon className="w-3.5 h-3.5" />
             Add Slot
@@ -142,16 +142,16 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
       {editingId && (
         <form
           onSubmit={(e) => void handleSubmit(e)}
-          className="mb-4 p-4 bg-[#f8fafc] border border-slate-200 rounded-lg space-y-3"
+          className="mb-4 p-4 bg-surface-2 border border-line rounded-lg space-y-3"
         >
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
             {editingId === 'new' ? 'New Schedule Slot' : 'Edit Schedule Slot'}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Day</label>
+              <label className="block text-xs font-medium text-fg-soft mb-1">Day</label>
               <select
-                className="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+                className="w-full bg-surface border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
                 value={formData.day_of_week}
                 onChange={(e) =>
                   setFormData({ ...formData, day_of_week: parseInt(e.target.value, 10) })
@@ -165,19 +165,19 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Start</label>
+              <label className="block text-xs font-medium text-fg-soft mb-1">Start</label>
               <input
                 type="time"
-                className="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+                className="w-full bg-surface border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
                 value={formData.start_time}
                 onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">End</label>
+              <label className="block text-xs font-medium text-fg-soft mb-1">End</label>
               <input
                 type="time"
-                className="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
+                className="w-full bg-surface border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
                 value={formData.end_time}
                 onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
               />
@@ -186,7 +186,7 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
           <div className="flex gap-2">
             <button
               type="submit"
-              className="bg-[#0f172a] text-white px-3.5 py-1.5 rounded-md hover:bg-[#1e293b] transition text-xs font-medium"
+              className="bg-primary text-white px-3.5 py-1.5 rounded-md hover:bg-primary-hover transition text-xs font-medium"
             >
               {editingId === 'new' ? 'Add' : 'Save Changes'}
             </button>
@@ -196,7 +196,7 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
                 setEditingId(null);
                 setFormData({ id: '', day_of_week: 1, start_time: '08:00', end_time: '10:00' });
               }}
-              className="bg-slate-200 text-slate-700 px-3.5 py-1.5 rounded-md hover:bg-slate-300 transition text-xs font-medium"
+              className="bg-line text-fg-soft px-3.5 py-1.5 rounded-md hover:bg-line-strong transition text-xs font-medium"
             >
               Cancel
             </button>
@@ -205,11 +205,11 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
       )}
 
       {schedules.length === 0 && !editingId ? (
-        <p className="text-xs text-slate-500 text-center py-6 bg-[#f8fafc] rounded-lg border border-dashed border-[#cbd5e1]">
+        <p className="text-xs text-muted text-center py-6 bg-surface-2 rounded-lg border border-dashed border-line-strong">
           No schedule slots for this cohort yet.
         </p>
       ) : (
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-line">
           {schedules
             .slice()
             .sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.startTime.localeCompare(b.startTime))
@@ -219,10 +219,10 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
               return (
                 <div key={s.id} className="py-2.5 flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-medium text-slate-900">{getDayLabel(s.dayOfWeek)}</p>
-                    <p className="text-xs text-slate-500 font-mono">
+                    <p className="text-sm font-medium text-fg">{getDayLabel(s.dayOfWeek)}</p>
+                    <p className="text-xs text-muted font-mono">
                       {s.startTime} – {s.endTime}{' '}
-                      <span className="font-sans text-slate-400">
+                      <span className="font-sans text-faint">
                         ({durationHours > 0 ? `${durationHours.toFixed(1)}h` : 'invalid'})
                       </span>
                     </p>
@@ -240,7 +240,7 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="px-2 py-1 rounded bg-slate-100 text-slate-600 text-[11px] hover:bg-slate-200"
+                          className="px-2 py-1 rounded bg-surface-3 text-muted text-[11px] hover:bg-line"
                         >
                           Cancel
                         </button>
@@ -250,7 +250,7 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
                         <button
                           type="button"
                           onClick={() => handleEdit(s)}
-                          className="p-1.5 rounded-md text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition"
+                          className="p-1.5 rounded-md text-faint hover:text-fg hover:bg-surface-3 transition"
                           title="Edit schedule slot"
                         >
                           <EditIcon className="w-3.5 h-3.5" />
@@ -258,7 +258,7 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(s.id)}
-                          className="p-1.5 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
+                          className="p-1.5 rounded-md text-faint hover:text-danger hover:bg-danger-soft transition"
                           title="Delete schedule slot"
                         >
                           <TrashIcon className="w-3.5 h-3.5" />
@@ -276,8 +276,8 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
         <p
           className={`mt-3 text-xs px-3 py-1.5 rounded-md border ${
             message.kind === 'err'
-              ? 'bg-red-50 text-red-700 border-red-200'
-              : 'bg-accent-100/60 text-accent-700 border-accent-600/20'
+              ? 'bg-danger-soft text-danger border-danger-border'
+              : 'bg-sky-soft/60 text-sky border-accent-600/20'
           }`}
         >
           {message.text}

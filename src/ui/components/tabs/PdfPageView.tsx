@@ -171,7 +171,7 @@ export function PdfPageView({
       }}
       data-page-number={pageNumber}
       style={{ width: `${displayWidth}px`, height: `${displayHeight}px` }}
-      className="relative bg-white shadow-[0_2px_10px_rgba(15,23,42,0.12)] border border-[#d4dce6] shrink-0 mx-auto"
+      className="relative bg-white shadow-[0_2px_10px_rgba(15,23,42,0.12)] border border-line shrink-0 mx-auto"
       onMouseUp={handleMouseUp}
     >
       <canvas ref={canvasRef} className="block" />
