@@ -1,11 +1,15 @@
 import { useState, useEffect, useCallback, type DragEvent } from 'react';
 import type { Deck } from '../../../domain/decks/deck.entity';
+import type { PaceEstimate } from '../../../domain/timing/timing-event.entity';
 import { DeckRepositoryIpc } from '../../../adapters/ipc/deck.ipc';
 import { ProgressRepositoryIpc } from '../../../adapters/ipc/progress.ipc';
+import { TimingEventRepositoryIpc } from '../../../adapters/ipc/timing.ipc';
 import { FilePdfIcon, PlayIcon, TrashIcon, UploadIcon } from '../common/Icons';
+import { DurationValue } from '../common/DurationValue';
 
 const deckRepo = new DeckRepositoryIpc();
 const progressRepo = new ProgressRepositoryIpc();
+const timingRepo = new TimingEventRepositoryIpc();
 
 interface DeckManagerProps {
   cohortId: string;
@@ -24,6 +28,7 @@ export function DeckManager({
 }: DeckManagerProps) {
   const [decks, setDecks] = useState<Deck[]>([]);
   const [progressMap, setProgressMap] = useState<Record<string, number>>({});
+  const [paceMap, setPaceMap] = useState<Record<string, PaceEstimate | null>>({});
   const [message, setMessage] = useState('');
   const [importing, setImporting] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -48,6 +53,16 @@ export function DeckManager({
         map[p.deckId] = p.slideNumber;
       }
       setProgressMap(map);
+      const paces: Record<string, PaceEstimate | null> = {};
+      await Promise.all(
+        cohortDecks.map(async (d) => {
+          paces[d.id] =
+            d.totalSlides > 0
+              ? await timingRepo.computePace(cohortId, d.id, d.totalSlides, map[d.id] ?? 0)
+              : null;
+        })
+      );
+      setPaceMap(paces);
       if (cohortDecks.length > 0 && !selectedDeckId && onSelectDeck) {
         onSelectDeck(cohortDecks[0].id, cohortDecks[0].totalSlides);
       }
@@ -187,6 +202,7 @@ export function DeckManager({
               {decks.map((d) => {
                 const isSelected = selectedDeckId === d.id;
                 const savedSlide = progressMap[d.id] ?? 0;
+                const pace = paceMap[d.id];
                 const pct =
                   d.totalSlides > 0 ? Math.min(100, Math.round((savedSlide / d.totalSlides) * 100)) : 0;
                 const confirming = confirmDeleteId === d.id;
@@ -211,7 +227,7 @@ export function DeckManager({
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 px-3 min-w-[140px]">
+                    <td className="py-3 px-3 min-w-[160px]">
                       {savedSlide > 0 ? (
                         <div>
                           <div className="flex items-center justify-between text-[11px] text-muted mb-1 tabular-nums">
@@ -229,6 +245,15 @@ export function DeckManager({
                         </div>
                       ) : (
                         <span className="text-xs text-faint">Not started</span>
+                      )}
+                      {pace && (
+                        <p className="mt-1 text-[11px] text-muted">
+                          <DurationValue minutes={pace.estimatedRemainingMinutes} />
+                          <span className="tabular-nums">
+                            {' · '}
+                            {(pace.averageMsPerSlide / 1000).toFixed(1)}s/slide
+                          </span>
+                        </p>
                       )}
                     </td>
                     <td className="py-3 pl-3">

@@ -1,10 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Cohort, CohortType } from '../../../domain/cohorts/cohort.entity';
 import { CohortRepositoryIpc } from '../../../adapters/ipc/cohort.ipc';
-import { DeckRepositoryIpc } from '../../../adapters/ipc/deck.ipc';
 import { DeckManager } from '../deck/DeckManager';
-import { ProgressTracker } from '../cohort/ProgressTracker';
-import { SavedPositions } from '../cohort/SavedPositions';
+import { MaterialsOverview } from '../cohort/MaterialsOverview';
 import { AssignmentManager } from '../assignment/AssignmentManager';
 import { ScheduleManager } from '../schedule/ScheduleManager';
 import { Reminders } from '../reminders/Reminders';
@@ -19,7 +17,6 @@ import {
 } from '../common/Icons';
 
 const cohortRepo = new CohortRepositoryIpc();
-const deckRepo = new DeckRepositoryIpc();
 
 type CohortSection = 'overview' | 'materials' | 'assignments' | 'schedule' | 'pace';
 
@@ -116,16 +113,6 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
 
   const handlePresentDeck = useCallback(
     (deckId: string) => {
-      onPresent(deckId, cohortId);
-    },
-    [onPresent, cohortId]
-  );
-
-  const handleResume = useCallback(
-    async (deckId: string, _slideNumber: number) => {
-      const deck = await deckRepo.get(deckId);
-      setSelectedDeckId(deckId);
-      setTotalSlides(deck?.totalSlides ?? 0);
       onPresent(deckId, cohortId);
     },
     [onPresent, cohortId]
@@ -294,30 +281,11 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
 
           {section === 'overview' && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              <div className="lg:col-span-2 space-y-5">
-                <DeckManager
-                  cohortId={cohortId}
-                  selectedDeckId={selectedDeckId}
-                  onSelectDeck={handleSelectDeck}
-                  onPresent={handlePresentDeck}
-                  onDeckAdded={(deck) => {
-                    if (!selectedDeckId) {
-                      setSelectedDeckId(deck.id);
-                      setTotalSlides(deck.totalSlides);
-                    }
-                  }}
-                />
-                <SavedPositions cohortId={cohortId} onResume={handleResume} />
+              <div className="lg:col-span-2">
+                <MaterialsOverview cohortId={cohortId} onPresent={handlePresentDeck} />
               </div>
-              <div className="space-y-5">
+              <div>
                 <Reminders cohortId={cohortId} />
-                {selectedDeckId && (
-                  <PaceEstimator
-                    cohortId={cohortId}
-                    deckId={selectedDeckId}
-                    totalSlides={totalSlides}
-                  />
-                )}
               </div>
             </div>
           )}
@@ -336,9 +304,6 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
                   }
                 }}
               />
-              {selectedDeckId && (
-                <ProgressTracker cohortId={cohortId} deckId={selectedDeckId} />
-              )}
             </div>
           )}
 
@@ -355,14 +320,11 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
                 onPresent={handlePresentDeck}
               />
               {selectedDeckId && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                  <PaceEstimator
-                    cohortId={cohortId}
-                    deckId={selectedDeckId}
-                    totalSlides={totalSlides}
-                  />
-                  <ProgressTracker cohortId={cohortId} deckId={selectedDeckId} />
-                </div>
+                <PaceEstimator
+                  cohortId={cohortId}
+                  deckId={selectedDeckId}
+                  totalSlides={totalSlides}
+                />
               )}
             </div>
           )}
