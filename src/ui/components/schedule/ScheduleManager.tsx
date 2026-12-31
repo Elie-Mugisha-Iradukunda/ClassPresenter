@@ -4,6 +4,7 @@ import { DayOfWeek } from '../../../domain/schedules/schedule.entity';
 import { ScheduleRepositoryIpc } from '../../../adapters/ipc/schedule.ipc';
 import { scheduleDurationHours } from '../../utils/format';
 import { EditIcon, PlusIcon, TrashIcon } from '../common/Icons';
+import { HelpTip } from '../common/HelpTip';
 
 const scheduleRepo = new ScheduleRepositoryIpc();
 
@@ -119,7 +120,13 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
     <div className="bg-surface rounded-xl border border-line p-5">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-base font-semibold text-fg">Teaching Schedule</h2>
+          <h2 className="flex items-center gap-1.5 text-base font-semibold text-fg">
+            Teaching Schedule
+            <HelpTip label="About the schedule">
+              Slots repeat every week on the chosen day and time — this is a weekly template, not
+              dated events. "Today's classes" reminders are built from the current day's slots.
+            </HelpTip>
+          </h2>
           <p className="text-xs text-muted mt-0.5">
             Weekly recurring class sessions for this cohort.
           </p>

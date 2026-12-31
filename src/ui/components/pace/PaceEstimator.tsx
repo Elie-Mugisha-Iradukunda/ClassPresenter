@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { PaceEstimate } from '../../../domain/timing/timing-event.entity';
 import { TimingEventRepositoryIpc } from '../../../adapters/ipc/timing.ipc';
 import { ProgressRepositoryIpc } from '../../../adapters/ipc/progress.ipc';
+import { HelpTip } from '../common/HelpTip';
 
 const timingRepo = new TimingEventRepositoryIpc();
 const progressRepo = new ProgressRepositoryIpc();
@@ -84,7 +85,14 @@ export function PaceEstimator({ cohortId, deckId, totalSlides }: PaceEstimatorPr
     <div className="bg-surface p-6 rounded-lg shadow mt-8">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-semibold text-fg">Pace & Completion Estimator</h2>
+          <h2 className="flex items-center gap-2 text-xl font-semibold text-fg">
+            Pace &amp; Completion Estimator
+            <HelpTip label="How the estimate is calculated">
+              Estimated time left = your average time per slide × slides remaining, computed from how
+              long you dwell on each slide while presenting. Confidence is rough (under 5 samples),
+              moderate (5–19) or high (20+). Gaps over 10 minutes are treated as idle and ignored.
+            </HelpTip>
+          </h2>
           <p className="text-sm text-muted">
             Auto-estimates completion time based on your slide timing
           </p>

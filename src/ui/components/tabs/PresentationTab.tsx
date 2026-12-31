@@ -20,6 +20,7 @@ import {
   HighlighterIcon,
   TrashIcon,
 } from '../common/Icons';
+import { HelpTip } from '../common/HelpTip';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -760,18 +761,25 @@ export function PresentationTab({
           </button>
 
           {cohortId && (
-            <button
-              type="button"
-              onClick={handleTogglePause}
-              className={`px-2 py-1 rounded text-xs font-medium transition ${
-                isPaused
-                  ? 'bg-warning-solid text-white hover:bg-warning'
-                  : 'bg-success-soft text-success border border-success-border hover:bg-success-soft'
-              }`}
-              title={isPaused ? 'Resume pace timer' : 'Pause timer during break or Q&A'}
-            >
-              {isPaused ? 'Paused' : 'Tracking'}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleTogglePause}
+                className={`px-2 py-1 rounded text-xs font-medium transition ${
+                  isPaused
+                    ? 'bg-warning-solid text-white hover:bg-warning'
+                    : 'bg-success-soft text-success border border-success-border hover:bg-success-soft'
+                }`}
+                title={isPaused ? 'Resume pace timer' : 'Pause timer during break or Q&A'}
+              >
+                {isPaused ? 'Paused' : 'Tracking'}
+              </button>
+              <HelpTip label="How tracking works">
+                Tracking is automatic while you present — every slide change saves your stop point
+                and timing. Press Pause during a break or Q&amp;A so that gap isn't counted; gaps over
+                10 minutes are classified as idle.
+              </HelpTip>
+            </>
           )}
 
           <button
