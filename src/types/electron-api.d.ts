@@ -176,6 +176,7 @@ export interface ElectronAPI {
     options?: { mode?: PresentationWindowMode; displayId?: number }
   ) => Promise<{ success: boolean; windowId?: number; error?: string }>;
   onPdfSlideChanged: (callback: (payload: PdfSlideChangedPayload) => void) => () => void;
+  onDeckDeleted: (callback: (payload: { deckId: string }) => void) => () => void;
   pdfListHighlights: (cohortId: string, deckId: string) => Promise<PdfHighlight[]>;
   pdfAddHighlight: (input: {
     id: string;

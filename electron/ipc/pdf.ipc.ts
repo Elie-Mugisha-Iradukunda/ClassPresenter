@@ -32,6 +32,8 @@ interface PresentationSession {
 
 // Map every WebContents ID (audience or console) back to its shared session
 const sessionByContentsId = new Map<number, PresentationSession>();
+// Unique live sessions, so a whole presentation can be found and torn down by deck.
+const activeSessions = new Set<PresentationSession>();
 const IDLE_THRESHOLD_MS = 10 * 60 * 1000;
 
 function getSession(contents: WebContents): PresentationSession | undefined {
@@ -193,6 +195,7 @@ function recordPauseResume(session: PresentationSession, paused: boolean): void 
 function closeSession(session: PresentationSession, flushTiming = true): void {
   if (session.closed) return;
   session.closed = true;
+  activeSessions.delete(session);
 
   const audience = session.audienceWindow;
   const consoleWin = session.consoleWindow;
@@ -249,6 +252,16 @@ function closeSession(session: PresentationSession, flushTiming = true): void {
   }
   if (consoleWin && !consoleWin.isDestroyed()) {
     consoleWin.close();
+  }
+}
+
+// Tear down every presentation currently showing the given deck. Called when a deck
+// is deleted so no window keeps rendering and no tracking write targets a missing deck.
+export function closePresentationsForDeck(deckId: string): void {
+  for (const session of [...activeSessions]) {
+    if (session.deckId === deckId) {
+      closeSession(session, false);
+    }
   }
 }
 
@@ -377,6 +390,7 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
           closed: false,
         };
         createdSession = session;
+        activeSessions.add(session);
 
         const preloadPath = path.join(__dirname, '..', 'renderer', 'preload.js');
 

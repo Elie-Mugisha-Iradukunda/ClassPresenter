@@ -1,4 +1,4 @@
-import { ipcMain, dialog, app } from 'electron';
+import { ipcMain, dialog, app, BrowserWindow } from 'electron';
 import { randomUUID } from 'node:crypto';
 import Database from 'better-sqlite3';
 import { DeckRepositorySqlite } from '../adapters/sqlite/deck.repository.sqlite';
@@ -7,6 +7,7 @@ import * as fs from 'fs';
 import { PDFDocument } from 'pdf-lib';
 import { atomic } from '../atomic';
 import { addOutboxEntry } from '../outbox';
+import { closePresentationsForDeck } from './pdf.ipc';
 import type { Deck } from '../../src/domain/decks/deck.entity';
 
 /**
@@ -267,6 +268,17 @@ export function registerDeckIpcHandlers(db: Database.Database): void {
           fs.unlinkSync(resolvedFile);
         } catch (err) {
           console.error(`Failed to remove deleted deck file ${resolvedFile}:`, err);
+        }
+      }
+    }
+
+    if (deleted) {
+      // Tear down any window still presenting this deck, then tell every renderer to
+      // close tabs bound to it, so nothing keeps rendering or tracking a missing deck.
+      closePresentationsForDeck(id);
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) {
+          win.webContents.send('deck:deleted', { deckId: id });
         }
       }
     }
