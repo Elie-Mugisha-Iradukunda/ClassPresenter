@@ -75,6 +75,14 @@ export function MoonIcon({ className = 'w-5 h-5' }: IconProps) {
   );
 }
 
+export function MonitorIcon({ className = 'w-5 h-5' }: IconProps) {
+  return (
+    <svg className={className} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 5h18v11H3zM8 20h8m-4-4v4" />
+    </svg>
+  );
+}
+
 export function WeekendIcon({ className = 'w-5 h-5' }: IconProps) {
   return (
     <svg className={className} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">

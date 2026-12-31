@@ -1,5 +1,159 @@
 @import "tailwindcss";
 
+/* Class-based dark mode: `dark:` applies under <html class="dark"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Semantic theme tokens. Values live on :root (light) and .dark (dark) so the
+ * theme can switch at runtime without rebuilding any utilities.
+ */
+:root {
+  color-scheme: light;
+
+  /* Backgrounds & surfaces */
+  --canvas: #f3f6fa;
+  --canvas-soft: #eef2f6;
+  --chrome: #e6ecf3;
+  --chrome-hover: #dce4ee;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #f1f5f9;
+
+  /* Lines */
+  --line: #d8e0ea;
+  --line-strong: #cbd5e1;
+
+  /* Text */
+  --fg: #0f172a;
+  --fg-soft: #334155;
+  --muted: #64748b;
+  --faint: #94a3b8;
+
+  /* Primary action (navy in light, accent blue in dark) */
+  --primary: #0f172a;
+  --primary-hover: #1e293b;
+
+  /* Status */
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --danger-border: #fecaca;
+  --warning: #b45309;
+  --warning-soft: #fffbeb;
+  --warning-border: #fde68a;
+  --info: #2563eb;
+  --info-soft: #eff6ff;
+  --info-border: #bfdbfe;
+  --success: #0f766e;
+  --success-soft: #f0fdfa;
+  --success-border: #99f6e4;
+  --sky: #0284c7;
+  --sky-soft: #f0f9ff;
+
+  /* Fixed "solid" chip colours (same in both themes) */
+  --danger-solid: #dc2626;
+  --warning-solid: #d97706;
+  --info-solid: #2563eb;
+  --success-solid: #0f766e;
+  --sky-solid: #0284c7;
+  --slate-solid: #334155;
+  --purple-solid: #7c3aed;
+  --purple: #7c3aed;
+  --purple-soft: #f5f3ff;
+
+  --scrollbar-thumb: rgba(100, 116, 139, 0.32);
+  --scrollbar-thumb-hover: rgba(71, 85, 105, 0.55);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --canvas: #0a0a0a;
+  --canvas-soft: #101010;
+  --chrome: #0a0a0a;
+  --chrome-hover: #202020;
+  --surface: #141414;
+  --surface-2: #1a1a1a;
+  --surface-3: #202020;
+
+  --line: #272727;
+  --line-strong: #343434;
+
+  --fg: #ededed;
+  --fg-soft: #d4d4d4;
+  --muted: #a3a3a3;
+  --faint: #737373;
+
+  --primary: #0284c7;
+  --primary-hover: #0369a1;
+
+  --danger: #f87171;
+  --danger-soft: #2a1616;
+  --danger-border: #4a2424;
+  --warning: #fbbf24;
+  --warning-soft: #2a2413;
+  --warning-border: #4a3d16;
+  --info: #60a5fa;
+  --info-soft: #161b26;
+  --info-border: #2a3550;
+  --success: #2dd4bf;
+  --success-soft: #10241f;
+  --success-border: #1c4038;
+  --sky: #38bdf8;
+  --sky-soft: #10202a;
+  --purple: #a78bfa;
+  --purple-soft: #1f1a2a;
+
+  --scrollbar-thumb: rgba(163, 163, 163, 0.26);
+  --scrollbar-thumb-hover: rgba(163, 163, 163, 0.45);
+}
+
+/*
+ * Expose the tokens to Tailwind as first-class colors. `inline` keeps the
+ * generated utilities pointing at the CSS variables, so `.dark` overrides work
+ * at runtime. e.g. `bg-surface`, `text-fg`, `border-line`.
+ */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-canvas-soft: var(--canvas-soft);
+  --color-chrome: var(--chrome);
+  --color-chrome-hover: var(--chrome-hover);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-soft: var(--fg-soft);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-border: var(--danger-border);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-border: var(--warning-border);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-border: var(--info-border);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-border: var(--success-border);
+  --color-sky: var(--sky);
+  --color-sky-soft: var(--sky-soft);
+  --color-purple: var(--purple);
+  --color-purple-soft: var(--purple-soft);
+  --color-danger-solid: var(--danger-solid);
+  --color-warning-solid: var(--warning-solid);
+  --color-info-solid: var(--info-solid);
+  --color-success-solid: var(--success-solid);
+  --color-sky-solid: var(--sky-solid);
+  --color-slate-solid: var(--slate-solid);
+  --color-purple-solid: var(--purple-solid);
+}
+
+/* Static brand tokens + splash animation */
 @theme {
   --color-brand-900: #0f172a;
   --color-brand-800: #1e293b;
@@ -39,8 +193,8 @@ body,
   height: 100%;
   margin: 0;
   font-family: var(--font-sans);
-  background-color: #f3f6fa;
-  color: #0f172a;
+  background-color: var(--canvas);
+  color: var(--fg);
 }
 
 /* Hide scrollbars only on horizontal tab strip */
@@ -61,11 +215,11 @@ body,
   background: transparent;
 }
 *::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.32);
+  background: var(--scrollbar-thumb);
   border-radius: 999px;
 }
 *::-webkit-scrollbar-thumb:hover {
-  background: rgba(71, 85, 105, 0.55);
+  background: var(--scrollbar-thumb-hover);
 }
 
 /* Draggable regions for frameless window */
