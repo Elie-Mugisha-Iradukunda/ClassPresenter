@@ -21,6 +21,10 @@ interface PresentationSession {
   paused: boolean;
   audienceWindow: BrowserWindow | null;
   consoleWindow: BrowserWindow | null;
+  // webContents IDs captured at creation so map entries can always be released,
+  // even after the window is destroyed (when win.webContents is unreachable).
+  audienceContentsId: number | null;
+  consoleContentsId: number | null;
   audienceDisplayId: number | null;
   consoleDisplayId: number | null;
   closed: boolean;
@@ -193,11 +197,15 @@ function closeSession(session: PresentationSession): void {
   const audience = session.audienceWindow;
   const consoleWin = session.consoleWindow;
 
-  if (audience && !audience.isDestroyed()) {
-    sessionByContentsId.delete(audience.webContents.id);
+  // Always release the map entries using the IDs captured at creation. The window
+  // that triggered teardown is already destroyed by the time its 'closed' event fires,
+  // so reading win.webContents here would either throw or be skipped, leaking a stale
+  // session that Electron's webContents-ID reuse could later hand to a new window.
+  if (session.audienceContentsId !== null) {
+    sessionByContentsId.delete(session.audienceContentsId);
   }
-  if (consoleWin && !consoleWin.isDestroyed()) {
-    sessionByContentsId.delete(consoleWin.webContents.id);
+  if (session.consoleContentsId !== null) {
+    sessionByContentsId.delete(session.consoleContentsId);
   }
 
   if (session.cohortId && !session.paused) {
@@ -361,6 +369,8 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
           paused: false,
           audienceWindow: null,
           consoleWindow: null,
+          audienceContentsId: null,
+          consoleContentsId: null,
           audienceDisplayId: null,
           consoleDisplayId: null,
           closed: false,
@@ -385,6 +395,7 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
           });
           session.audienceWindow = win;
           session.audienceDisplayId = targetDisplay.id;
+          session.audienceContentsId = win.webContents.id;
           sessionByContentsId.set(win.webContents.id, session);
 
           win.on('closed', () => closeSession(session));
@@ -416,6 +427,7 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
           });
           session.consoleWindow = win;
           session.consoleDisplayId = targetDisplay.id;
+          session.consoleContentsId = win.webContents.id;
           sessionByContentsId.set(win.webContents.id, session);
 
           win.on('closed', () => closeSession(session));
