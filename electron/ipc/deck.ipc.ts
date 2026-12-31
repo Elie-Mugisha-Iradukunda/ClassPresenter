@@ -257,6 +257,24 @@ export function registerDeckIpcHandlers(db: Database.Database): void {
           operation: 'delete',
           payload: JSON.stringify({ id, cohortId: existing.cohortId }),
         });
+
+        // slide_notes has no FK to decks, so ON DELETE CASCADE never reaches it.
+        // Clean the notes explicitly and outbox each row so cloud sync learns about it.
+        const noteRows = database
+          .prepare('SELECT id FROM slide_notes WHERE deck_id = ?')
+          .all(id) as Array<{ id: string }>;
+        if (noteRows.length > 0) {
+          database.prepare('DELETE FROM slide_notes WHERE deck_id = ?').run(id);
+          for (const row of noteRows) {
+            addOutboxEntry(database, {
+              id: `outbox-${randomUUID()}`,
+              table_name: 'slide_notes',
+              record_id: row.id,
+              operation: 'delete',
+              payload: JSON.stringify({ id: row.id, deckId: id }),
+            });
+          }
+        }
       }
     });
 
