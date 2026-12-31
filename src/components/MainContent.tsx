@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { TabBar } from '../ui/components/tabs/TabBar';
 import { HomeTab } from '../ui/components/tabs/HomeTab';
 import { CohortTab } from '../ui/components/tabs/CohortTab';
@@ -83,6 +83,25 @@ export function MainContent() {
     },
     [activeTabId]
   );
+
+  // Close any tab whose deck was deleted (from this tab or another window)
+  const closeTabsForDeck = useCallback(
+    (deckId: string) => {
+      setTabs((prev) => {
+        const remaining = prev.filter((t) => t.deckId !== deckId);
+        if (activeTabId && prev.some((t) => t.id === activeTabId && t.deckId === deckId)) {
+          setActiveTabId(remaining.length > 0 ? remaining[0].id : HOME_TAB_ID);
+        }
+        return remaining;
+      });
+    },
+    [activeTabId]
+  );
+
+  useEffect(() => {
+    if (!window.electronAPI?.onDeckDeleted) return;
+    return window.electronAPI.onDeckDeleted(({ deckId }) => closeTabsForDeck(deckId));
+  }, [closeTabsForDeck]);
 
   const handleOpenCohortTab = useCallback(
     (cohortId: string, cohortName: string) => {

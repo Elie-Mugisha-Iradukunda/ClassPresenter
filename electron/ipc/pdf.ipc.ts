@@ -18,9 +18,17 @@ interface PresentationSession {
   cohortId: string | null;
   currentSlide: number;
   lastSlideChangeAt: number;
+  // `paused` is the effective timing state (manual pause OR blanked screen).
+  // The two inputs are tracked separately so one never silently clears the other.
   paused: boolean;
+  manuallyPaused: boolean;
+  blanked: boolean;
   audienceWindow: BrowserWindow | null;
   consoleWindow: BrowserWindow | null;
+  // webContents IDs captured at creation so map entries can always be released,
+  // even after the window is destroyed (when win.webContents is unreachable).
+  audienceContentsId: number | null;
+  consoleContentsId: number | null;
   audienceDisplayId: number | null;
   consoleDisplayId: number | null;
   closed: boolean;
@@ -28,6 +36,8 @@ interface PresentationSession {
 
 // Map every WebContents ID (audience or console) back to its shared session
 const sessionByContentsId = new Map<number, PresentationSession>();
+// Unique live sessions, so a whole presentation can be found and torn down by deck.
+const activeSessions = new Set<PresentationSession>();
 const IDLE_THRESHOLD_MS = 10 * 60 * 1000;
 
 function getSession(contents: WebContents): PresentationSession | undefined {
@@ -186,21 +196,35 @@ function recordPauseResume(session: PresentationSession, paused: boolean): void 
   session.lastSlideChangeAt = now;
 }
 
-function closeSession(session: PresentationSession): void {
+// Recompute the effective pause state. recordPauseResume is only invoked on an actual
+// transition, so no duplicate pause/resume rows are written when the state is unchanged.
+function updatePauseState(session: PresentationSession): void {
+  const effective = session.manuallyPaused || session.blanked;
+  if (effective !== session.paused) {
+    recordPauseResume(session, effective);
+  }
+}
+
+function closeSession(session: PresentationSession, flushTiming = true): void {
   if (session.closed) return;
   session.closed = true;
+  activeSessions.delete(session);
 
   const audience = session.audienceWindow;
   const consoleWin = session.consoleWindow;
 
-  if (audience && !audience.isDestroyed()) {
-    sessionByContentsId.delete(audience.webContents.id);
+  // Always release the map entries using the IDs captured at creation. The window
+  // that triggered teardown is already destroyed by the time its 'closed' event fires,
+  // so reading win.webContents here would either throw or be skipped, leaking a stale
+  // session that Electron's webContents-ID reuse could later hand to a new window.
+  if (session.audienceContentsId !== null) {
+    sessionByContentsId.delete(session.audienceContentsId);
   }
-  if (consoleWin && !consoleWin.isDestroyed()) {
-    sessionByContentsId.delete(consoleWin.webContents.id);
+  if (session.consoleContentsId !== null) {
+    sessionByContentsId.delete(session.consoleContentsId);
   }
 
-  if (session.cohortId && !session.paused) {
+  if (flushTiming && session.cohortId && !session.paused) {
     const now = Date.now();
     const durationMs = Math.max(0, now - session.lastSlideChangeAt);
     if (durationMs > 0) {
@@ -241,6 +265,16 @@ function closeSession(session: PresentationSession): void {
   }
   if (consoleWin && !consoleWin.isDestroyed()) {
     consoleWin.close();
+  }
+}
+
+// Tear down every presentation currently showing the given deck. Called when a deck
+// is deleted so no window keeps rendering and no tracking write targets a missing deck.
+export function closePresentationsForDeck(deckId: string): void {
+  for (const session of [...activeSessions]) {
+    if (session.deckId === deckId) {
+      closeSession(session, false);
+    }
   }
 }
 
@@ -336,6 +370,7 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
         displayId?: number;
       }
     ) => {
+      let createdSession: PresentationSession | null = null;
       try {
         const resolvedCohortId = cohortId ?? null;
         let initialSlide = 1;
@@ -359,12 +394,18 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
           currentSlide: initialSlide,
           lastSlideChangeAt: Date.now(),
           paused: false,
+          manuallyPaused: false,
+          blanked: false,
           audienceWindow: null,
           consoleWindow: null,
+          audienceContentsId: null,
+          consoleContentsId: null,
           audienceDisplayId: null,
           consoleDisplayId: null,
           closed: false,
         };
+        createdSession = session;
+        activeSessions.add(session);
 
         const preloadPath = path.join(__dirname, '..', 'renderer', 'preload.js');
 
@@ -385,6 +426,7 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
           });
           session.audienceWindow = win;
           session.audienceDisplayId = targetDisplay.id;
+          session.audienceContentsId = win.webContents.id;
           sessionByContentsId.set(win.webContents.id, session);
 
           win.on('closed', () => closeSession(session));
@@ -416,6 +458,7 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
           });
           session.consoleWindow = win;
           session.consoleDisplayId = targetDisplay.id;
+          session.consoleContentsId = win.webContents.id;
           sessionByContentsId.set(win.webContents.id, session);
 
           win.on('closed', () => closeSession(session));
@@ -451,6 +494,12 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
         return { success: true, windowId: session.audienceWindow?.id };
       } catch (err) {
         console.error('[pdf:open-presentation] Error creating window:', err);
+        // If the session was created, tear down any window that already opened so a
+        // failed dual-screen start never strands a fullscreen window on the projector.
+        // Skip the timing flush: the presentation never actually started.
+        if (createdSession) {
+          closeSession(createdSession, false);
+        }
         return { success: false, error: (err as Error).message };
       }
     }
@@ -486,17 +535,33 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
   ipcMain.on('pdf:set-blank-mode', (event, mode: 'black' | 'white' | null) => {
     const session = getSession(event.sender);
     if (!session) return;
-    if (session.audienceWindow && !session.audienceWindow.isDestroyed()) {
+    // Mirror the blank state to every presentation window except the sender, so the
+    // presenter console and the projector never disagree about what is on screen.
+    const senderId = event.sender.id;
+    if (
+      session.audienceWindow &&
+      !session.audienceWindow.isDestroyed() &&
+      session.audienceWindow.webContents.id !== senderId
+    ) {
       session.audienceWindow.webContents.send('pdf:apply-blank-mode', mode);
     }
-    // Pause timing automatically while screen is blanked
-    recordPauseResume(session, mode !== null);
+    if (
+      session.consoleWindow &&
+      !session.consoleWindow.isDestroyed() &&
+      session.consoleWindow.webContents.id !== senderId
+    ) {
+      session.consoleWindow.webContents.send('pdf:apply-blank-mode', mode);
+    }
+    // Blanking pauses the timing clock; unblanking resumes only if not manually paused.
+    session.blanked = mode !== null;
+    updatePauseState(session);
   });
 
   ipcMain.on('pdf:set-paused', (event, paused: boolean) => {
     const session = getSession(event.sender);
     if (!session) return;
-    recordPauseResume(session, Boolean(paused));
+    session.manuallyPaused = Boolean(paused);
+    updatePauseState(session);
   });
 
   ipcMain.on('pdf:end-presentation', (event) => {

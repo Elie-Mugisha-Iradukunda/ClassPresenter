@@ -1,4 +1,4 @@
-import { ipcMain, dialog, app } from 'electron';
+import { ipcMain, dialog, app, BrowserWindow } from 'electron';
 import { randomUUID } from 'node:crypto';
 import Database from 'better-sqlite3';
 import { DeckRepositorySqlite } from '../adapters/sqlite/deck.repository.sqlite';
@@ -7,6 +7,7 @@ import * as fs from 'fs';
 import { PDFDocument } from 'pdf-lib';
 import { atomic } from '../atomic';
 import { addOutboxEntry } from '../outbox';
+import { closePresentationsForDeck } from './pdf.ipc';
 import type { Deck } from '../../src/domain/decks/deck.entity';
 
 /**
@@ -256,6 +257,24 @@ export function registerDeckIpcHandlers(db: Database.Database): void {
           operation: 'delete',
           payload: JSON.stringify({ id, cohortId: existing.cohortId }),
         });
+
+        // slide_notes has no FK to decks, so ON DELETE CASCADE never reaches it.
+        // Clean the notes explicitly and outbox each row so cloud sync learns about it.
+        const noteRows = database
+          .prepare('SELECT id FROM slide_notes WHERE deck_id = ?')
+          .all(id) as Array<{ id: string }>;
+        if (noteRows.length > 0) {
+          database.prepare('DELETE FROM slide_notes WHERE deck_id = ?').run(id);
+          for (const row of noteRows) {
+            addOutboxEntry(database, {
+              id: `outbox-${randomUUID()}`,
+              table_name: 'slide_notes',
+              record_id: row.id,
+              operation: 'delete',
+              payload: JSON.stringify({ id: row.id, deckId: id }),
+            });
+          }
+        }
       }
     });
 
@@ -267,6 +286,17 @@ export function registerDeckIpcHandlers(db: Database.Database): void {
           fs.unlinkSync(resolvedFile);
         } catch (err) {
           console.error(`Failed to remove deleted deck file ${resolvedFile}:`, err);
+        }
+      }
+    }
+
+    if (deleted) {
+      // Tear down any window still presenting this deck, then tell every renderer to
+      // close tabs bound to it, so nothing keeps rendering or tracking a missing deck.
+      closePresentationsForDeck(id);
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) {
+          win.webContents.send('deck:deleted', { deckId: id });
         }
       }
     }

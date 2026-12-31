@@ -152,6 +152,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('pdf:slide-changed', listener);
     return () => ipcRenderer.removeListener('pdf:slide-changed', listener);
   },
+  onDeckDeleted: (
+    callback: (payload: { deckId: string }) => void
+  ): (() => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      payload: { deckId: string }
+    ) => callback(payload);
+    ipcRenderer.on('deck:deleted', listener);
+    return () => ipcRenderer.removeListener('deck:deleted', listener);
+  },
   pdfListHighlights: (cohortId: string, deckId: string): Promise<unknown[]> =>
     ipcRenderer.invoke('pdf:list-highlights', { cohortId, deckId }),
   pdfAddHighlight: (input: {
