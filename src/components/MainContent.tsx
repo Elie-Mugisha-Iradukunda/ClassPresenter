@@ -208,13 +208,8 @@ export function MainContent() {
     [addTab, handleOpenCohortForm, handleOpenCohortsTab, handleOpenStandalonePresenter]
   );
 
-  const activeTab = tabs.find((t) => t.id === activeTabId);
-
-  const renderTabContent = () => {
-    if (!activeTab) {
-      return <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">No active tab</div>;
-    }
-    switch (activeTab.type) {
+  const renderTabContent = (tab: Tab) => {
+    switch (tab.type) {
       case 'home':
         return (
           <HomeTab
@@ -253,35 +248,35 @@ export function MainContent() {
           />
         );
       case 'cohort':
-        if (!activeTab.cohortId) {
+        if (!tab.cohortId) {
           return <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">Invalid cohort tab</div>;
         }
         return (
           <CohortTab
-            cohortId={activeTab.cohortId}
-            onClose={() => closeTab(activeTab.id)}
+            cohortId={tab.cohortId}
+            onClose={() => closeTab(tab.id)}
             onPresent={(deckId, cohortId) => void handleOpenPresentation(deckId, cohortId)}
             onCohortUpdated={handleCohortUpdated}
           />
         );
       case 'presentation':
-        if (!activeTab.deckId) {
+        if (!tab.deckId) {
           return <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">Invalid presentation tab</div>;
         }
         return (
           <PresentationTab
-            deckId={activeTab.deckId}
-            deckName={activeTab.title}
-            cohortId={activeTab.cohortId ?? null}
-            standaloneFilePath={activeTab.cohortId ? undefined : activeTab.filePath}
-            onClose={() => closeTab(activeTab.id)}
+            deckId={tab.deckId}
+            deckName={tab.title}
+            cohortId={tab.cohortId ?? null}
+            standaloneFilePath={tab.cohortId ? undefined : tab.filePath}
+            onClose={() => closeTab(tab.id)}
             onEnterFullscreen={handleOpenFullscreenWindow}
           />
         );
       default:
         return (
           <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">
-            Tab content not available for type: {activeTab.type}
+            Tab content not available for type: {tab.type}
           </div>
         );
     }
@@ -298,7 +293,14 @@ export function MainContent() {
       />
 
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-        {renderTabContent()}
+        {tabs.map((tab) => (
+          <div
+            key={tab.id}
+            className={tab.id === activeTabId ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}
+          >
+            {renderTabContent(tab)}
+          </div>
+        ))}
       </div>
     </div>
   );
