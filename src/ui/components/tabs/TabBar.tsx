@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, type ReactNode } from 'react';
 import type { Tab } from './tab-types';
 import { ThemeToggle } from '../common/ThemeToggle';
 import { LanguageToggle } from '../common/LanguageToggle';
+import { LogoMark } from '../common/Logo';
 import { useT } from '../../../i18n/LanguageProvider';
 import type { TranslationKey } from '../../../i18n';
 import {
@@ -38,11 +39,7 @@ const FIRST_HOME_TAB_ID = 'home-1';
 function TabTypeBadge({ type }: { type: Tab['type'] }) {
   switch (type) {
     case 'home':
-      return (
-        <span className="w-5 h-5 rounded-[5px] bg-primary text-white flex items-center justify-center shrink-0">
-          <HomeIcon className="w-3 h-3" />
-        </span>
-      );
+      return <LogoMark size={20} title="" className="shrink-0" />;
     case 'presentation':
       return (
         <span className="px-1 h-[18px] rounded-[3px] bg-danger-solid text-white text-[9px] font-bold tracking-tight flex items-center justify-center shrink-0">
