@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import { TabBar } from '../ui/components/tabs/TabBar';
+import { TabBar, type NewTabAction } from '../ui/components/tabs/TabBar';
 import { HomeTab } from '../ui/components/tabs/HomeTab';
 import { CohortTab } from '../ui/components/tabs/CohortTab';
 import { CohortFormTab } from '../ui/components/tabs/CohortFormTab';
@@ -182,6 +182,32 @@ export function MainContent() {
     []
   );
 
+  const handleNewTab = useCallback(
+    (action: NewTabAction) => {
+      switch (action) {
+        case 'pdf':
+          void handleOpenStandalonePresenter();
+          break;
+        case 'cohort':
+          handleOpenCohortForm();
+          break;
+        case 'cohorts':
+          handleOpenCohortsTab();
+          break;
+        case 'assignments':
+          addTab('assignments', undefined, undefined, 'Assignments');
+          break;
+        case 'schedule':
+          addTab('schedule', undefined, undefined, 'Schedule');
+          break;
+        case 'pace':
+          addTab('pace', undefined, undefined, 'Pace Overview');
+          break;
+      }
+    },
+    [addTab, handleOpenCohortForm, handleOpenCohortsTab, handleOpenStandalonePresenter]
+  );
+
   const activeTab = tabs.find((t) => t.id === activeTabId);
 
   const renderTabContent = () => {
@@ -268,7 +294,7 @@ export function MainContent() {
         activeTabId={activeTabId ?? ''}
         onTabClick={setActiveTabId}
         onTabClose={closeTab}
-        onAddTab={() => setActiveTabId(HOME_TAB_ID)}
+        onNewTab={handleNewTab}
       />
 
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col">

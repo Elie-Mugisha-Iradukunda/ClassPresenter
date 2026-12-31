@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, type ReactNode } from 'react';
 import type { Tab } from './tab-types';
 import {
   CalendarIcon,
@@ -10,13 +10,24 @@ import {
   UsersIcon,
 } from '../common/Icons';
 
+export type NewTabAction = 'pdf' | 'cohort' | 'cohorts' | 'assignments' | 'schedule' | 'pace';
+
 interface TabBarProps {
   tabs: Tab[];
   activeTabId: string | null;
   onTabClick: (tabId: string) => void;
   onTabClose: (tabId: string) => void;
-  onAddTab: () => void;
+  onNewTab: (action: NewTabAction) => void;
 }
+
+const NEW_TAB_ITEMS: Array<{ action: NewTabAction; label: string; icon: ReactNode }> = [
+  { action: 'pdf', label: 'Open PDF', icon: <FilePdfIcon className="w-4 h-4 text-[#dc2626]" /> },
+  { action: 'cohort', label: 'New Cohort', icon: <PlusIcon className="w-4 h-4 text-[#0f766e]" /> },
+  { action: 'cohorts', label: 'Cohorts', icon: <UsersIcon className="w-4 h-4 text-[#334155]" /> },
+  { action: 'assignments', label: 'Assignments', icon: <ClipboardIcon className="w-4 h-4 text-[#d97706]" /> },
+  { action: 'schedule', label: 'Schedule', icon: <CalendarIcon className="w-4 h-4 text-[#2563eb]" /> },
+  { action: 'pace', label: 'Pace Overview', icon: <ClockIcon className="w-4 h-4 text-[#7c3aed]" /> },
+];
 
 const FIRST_HOME_TAB_ID = 'home-1';
 
@@ -84,9 +95,10 @@ export function TabBar({
   activeTabId,
   onTabClick,
   onTabClose,
-  onAddTab,
+  onNewTab,
 }: TabBarProps) {
   const [isMaximized, setIsMaximized] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const electronAPI = window.electronAPI;
 
@@ -110,12 +122,19 @@ export function TabBar({
       if (event.ctrlKey && event.key === 'Tab') {
         event.preventDefault();
         cycleTabs(event.shiftKey ? -1 : 1);
+        return;
+      }
+      if (event.ctrlKey && (event.key === 'w' || event.key === 'W')) {
+        event.preventDefault();
+        if (activeTabId && activeTabId !== FIRST_HOME_TAB_ID) {
+          onTabClose(activeTabId);
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [cycleTabs]);
+  }, [cycleTabs, activeTabId, onTabClose]);
 
   const handleMinimize = async () => {
     await electronAPI.windowMinimize();
@@ -135,11 +154,8 @@ export function TabBar({
   };
 
   const handleTabClose = (tabId: string) => {
+    // Home is never closable, so there is always at least one tab left.
     if (tabId === FIRST_HOME_TAB_ID) return;
-    if (tabs.length <= 1) {
-      void handleClose();
-      return;
-    }
     onTabClose(tabId);
   };
 
@@ -149,7 +165,7 @@ export function TabBar({
       onDoubleClick={() => void handleMaximize()}
     >
       {/* WPS-style connected tab strip */}
-      <div className="flex items-end gap-0.5 overflow-x-auto scrollbar-hide flex-1 h-full pl-2 pt-1.5 pr-2">
+      <div className="flex items-end gap-0.5 overflow-x-auto scrollbar-hide flex-1 h-full pl-2 pt-1.5 pr-1">
         {tabs.map((tab, idx) => {
           const isActive = tab.id === activeTabId;
           const isFirstHome = tab.id === FIRST_HOME_TAB_ID;
@@ -205,16 +221,47 @@ export function TabBar({
           );
         })}
 
-        {/* New tab (+) button */}
+      </div>
+
+      {/* New-tab menu — kept outside the scroll strip so it never scrolls away */}
+      <div className="relative h-full flex items-center app-no-drag shrink-0">
         <button
           type="button"
-          onClick={onAddTab}
-          className="flex items-center justify-center w-7 h-7 mb-0.5 ml-1 rounded-md text-slate-600 hover:bg-[#d7e0ea] hover:text-slate-900 transition app-no-drag shrink-0"
+          onClick={() => setMenuOpen((open) => !open)}
+          className="flex items-center justify-center w-7 h-7 mb-0.5 ml-1 rounded-md text-slate-600 hover:bg-[#d7e0ea] hover:text-slate-900 transition"
           aria-label="New tab"
-          title="Home / New tab"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          title="New tab"
         >
           <PlusIcon className="w-3.5 h-3.5" />
         </button>
+
+        {menuOpen && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
+            <div
+              role="menu"
+              className="absolute top-9 left-2 z-50 w-52 py-1 bg-white border border-[#d0d9e4] rounded-lg shadow-lg"
+            >
+              {NEW_TAB_ITEMS.map((item) => (
+                <button
+                  key={item.action}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onNewTab(item.action);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-1.5 text-[13px] text-slate-700 hover:bg-slate-100 transition text-left"
+                >
+                  {item.icon}
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Windows-style frameless window controls */}
