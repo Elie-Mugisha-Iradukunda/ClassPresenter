@@ -7,6 +7,7 @@ import { TimingEventRepositoryIpc } from '../../../adapters/ipc/timing.ipc';
 import { formatRelativeTime } from '../../utils/format';
 import { FilePdfIcon, PlayIcon } from '../common/Icons';
 import { DurationValue } from '../common/DurationValue';
+import { HelpTip } from '../common/HelpTip';
 
 const deckRepo = new DeckRepositoryIpc();
 const progressRepo = new ProgressRepositoryIpc();
@@ -72,7 +73,14 @@ export function MaterialsOverview({ cohortId, onPresent }: MaterialsOverviewProp
   return (
     <section className="bg-surface rounded-xl border border-line p-5">
       <div className="mb-3">
-        <h2 className="text-sm font-semibold text-fg">Course materials</h2>
+        <h2 className="flex items-center gap-1.5 text-sm font-semibold text-fg">
+          Course materials
+          <HelpTip label="About this list">
+            Progress is the stop point saved from your last presentation. Time left is estimated from
+            your average pace across presentations of each material — click a time to see minutes,
+            hours and days.
+          </HelpTip>
+        </h2>
         <p className="text-xs text-muted mt-0.5">
           Where this cohort stopped and how much time is left in each material.
         </p>

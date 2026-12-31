@@ -6,6 +6,7 @@ import { ProgressRepositoryIpc } from '../../../adapters/ipc/progress.ipc';
 import { TimingEventRepositoryIpc } from '../../../adapters/ipc/timing.ipc';
 import { FilePdfIcon, PlayIcon, TrashIcon, UploadIcon } from '../common/Icons';
 import { DurationValue } from '../common/DurationValue';
+import { HelpTip } from '../common/HelpTip';
 
 const deckRepo = new DeckRepositoryIpc();
 const progressRepo = new ProgressRepositoryIpc();
@@ -164,7 +165,13 @@ export function DeckManager({
     >
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-base font-semibold text-fg">Course Materials</h2>
+          <h2 className="flex items-center gap-1.5 text-base font-semibold text-fg">
+            Course Materials
+            <HelpTip label="How tracking works">
+              Tracking is automatic — present a PDF and every slide change saves your stop point and
+              timing. There is no start/stop button. Click Present to open it in a PDF tab.
+            </HelpTip>
+          </h2>
           <p className="text-xs text-muted mt-0.5">
             Drop PDFs here or import from disk. Click Present to open in a PDF tab.
           </p>
