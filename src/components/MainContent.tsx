@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import { TabBar } from '../ui/components/tabs/TabBar';
+import { TabBar, type NewTabAction } from '../ui/components/tabs/TabBar';
 import { HomeTab } from '../ui/components/tabs/HomeTab';
 import { CohortTab } from '../ui/components/tabs/CohortTab';
 import { CohortFormTab } from '../ui/components/tabs/CohortFormTab';
@@ -74,9 +74,13 @@ export function MainContent() {
     (tabId: string) => {
       if (tabId === HOME_TAB_ID) return;
       setTabs((prev) => {
+        const closedIndex = prev.findIndex((t) => t.id === tabId);
         const remaining = prev.filter((t) => t.id !== tabId);
         if (activeTabId === tabId) {
-          setActiveTabId(remaining.length > 0 ? remaining[0].id : HOME_TAB_ID);
+          // Activate the neighbour (to the right, else to the left) instead of always
+          // snapping back to Home. Home is always present at index 0.
+          const neighbour = remaining[closedIndex] ?? remaining[closedIndex - 1] ?? remaining[0];
+          setActiveTabId(neighbour ? neighbour.id : HOME_TAB_ID);
         }
         return remaining;
       });
@@ -88,9 +92,11 @@ export function MainContent() {
   const closeTabsForDeck = useCallback(
     (deckId: string) => {
       setTabs((prev) => {
+        const activeIndex = activeTabId ? prev.findIndex((t) => t.id === activeTabId) : -1;
         const remaining = prev.filter((t) => t.deckId !== deckId);
         if (activeTabId && prev.some((t) => t.id === activeTabId && t.deckId === deckId)) {
-          setActiveTabId(remaining.length > 0 ? remaining[0].id : HOME_TAB_ID);
+          const neighbour = remaining[activeIndex] ?? remaining[activeIndex - 1] ?? remaining[0];
+          setActiveTabId(neighbour ? neighbour.id : HOME_TAB_ID);
         }
         return remaining;
       });
@@ -176,13 +182,34 @@ export function MainContent() {
     []
   );
 
-  const activeTab = tabs.find((t) => t.id === activeTabId);
+  const handleNewTab = useCallback(
+    (action: NewTabAction) => {
+      switch (action) {
+        case 'pdf':
+          void handleOpenStandalonePresenter();
+          break;
+        case 'cohort':
+          handleOpenCohortForm();
+          break;
+        case 'cohorts':
+          handleOpenCohortsTab();
+          break;
+        case 'assignments':
+          addTab('assignments', undefined, undefined, 'Assignments');
+          break;
+        case 'schedule':
+          addTab('schedule', undefined, undefined, 'Schedule');
+          break;
+        case 'pace':
+          addTab('pace', undefined, undefined, 'Pace Overview');
+          break;
+      }
+    },
+    [addTab, handleOpenCohortForm, handleOpenCohortsTab, handleOpenStandalonePresenter]
+  );
 
-  const renderTabContent = () => {
-    if (!activeTab) {
-      return <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">No active tab</div>;
-    }
-    switch (activeTab.type) {
+  const renderTabContent = (tab: Tab) => {
+    switch (tab.type) {
       case 'home':
         return (
           <HomeTab
@@ -221,35 +248,35 @@ export function MainContent() {
           />
         );
       case 'cohort':
-        if (!activeTab.cohortId) {
+        if (!tab.cohortId) {
           return <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">Invalid cohort tab</div>;
         }
         return (
           <CohortTab
-            cohortId={activeTab.cohortId}
-            onClose={() => closeTab(activeTab.id)}
+            cohortId={tab.cohortId}
+            onClose={() => closeTab(tab.id)}
             onPresent={(deckId, cohortId) => void handleOpenPresentation(deckId, cohortId)}
             onCohortUpdated={handleCohortUpdated}
           />
         );
       case 'presentation':
-        if (!activeTab.deckId) {
+        if (!tab.deckId) {
           return <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">Invalid presentation tab</div>;
         }
         return (
           <PresentationTab
-            deckId={activeTab.deckId}
-            deckName={activeTab.title}
-            cohortId={activeTab.cohortId ?? null}
-            standaloneFilePath={activeTab.cohortId ? undefined : activeTab.filePath}
-            onClose={() => closeTab(activeTab.id)}
+            deckId={tab.deckId}
+            deckName={tab.title}
+            cohortId={tab.cohortId ?? null}
+            standaloneFilePath={tab.cohortId ? undefined : tab.filePath}
+            onClose={() => closeTab(tab.id)}
             onEnterFullscreen={handleOpenFullscreenWindow}
           />
         );
       default:
         return (
           <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">
-            Tab content not available for type: {activeTab.type}
+            Tab content not available for type: {tab.type}
           </div>
         );
     }
@@ -262,11 +289,18 @@ export function MainContent() {
         activeTabId={activeTabId ?? ''}
         onTabClick={setActiveTabId}
         onTabClose={closeTab}
-        onAddTab={() => setActiveTabId(HOME_TAB_ID)}
+        onNewTab={handleNewTab}
       />
 
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-        {renderTabContent()}
+        {tabs.map((tab) => (
+          <div
+            key={tab.id}
+            className={tab.id === activeTabId ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}
+          >
+            {renderTabContent(tab)}
+          </div>
+        ))}
       </div>
     </div>
   );

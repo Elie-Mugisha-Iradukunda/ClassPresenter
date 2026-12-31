@@ -1,4 +1,4 @@
-export type TabType = 'home' | 'cohorts' | 'cohort' | 'cohort-form' | 'deck' | 'presentation' | 'assignments' | 'schedule' | 'pace';
+export type TabType = 'home' | 'cohorts' | 'cohort' | 'cohort-form' | 'presentation' | 'assignments' | 'schedule' | 'pace';
 
 export interface Tab {
   id: string;
@@ -20,8 +20,10 @@ export function isCohortTab(tab: Tab): boolean {
 }
 
 export function generateTabId(type: TabType, cohortId?: string, deckId?: string): string {
+  // Join with a separator that cannot appear in an id, so e.g. cohort "a" + deck
+  // "b-c" can never collide with cohort "a-b" + deck "c".
   const parts = [type, cohortId, deckId].filter(Boolean);
-  return parts.join('-');
+  return parts.join('::');
 }
 
 export function defaultTabTitle(type: TabType): string {
@@ -30,7 +32,6 @@ export function defaultTabTitle(type: TabType): string {
     case 'cohorts': return 'Cohorts';
     case 'cohort': return 'Cohort';
     case 'cohort-form': return 'New Cohort';
-    case 'deck': return 'Deck';
     case 'presentation': return 'Presentation';
     case 'assignments': return 'Assignments';
     case 'schedule': return 'Schedule';
