@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Cohort } from '../../../domain/cohorts/cohort.entity';
 import { CohortRepositoryIpc } from '../../../adapters/ipc/cohort.ipc';
 import { PlusIcon, TrashIcon, UsersIcon } from '../common/Icons';
+import { useT } from '../../../i18n/LanguageProvider';
 
 const cohortRepo = new CohortRepositoryIpc();
 
@@ -11,6 +12,7 @@ interface CohortsListTabProps {
 }
 
 export function CohortsListTab({ onOpenCohortTab, onOpenCohortForm }: CohortsListTabProps) {
+  const { t } = useT();
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
   const [loading, setLoading] = useState(true);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -23,11 +25,11 @@ export function CohortsListTab({ onOpenCohortTab, onOpenCohortForm }: CohortsLis
       const data = await cohortRepo.list();
       setCohorts(data);
     } catch (err) {
-      setError('Error loading cohorts: ' + (err as Error).message);
+      setError(t('cohorts.errorLoad', { msg: (err as Error).message }));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void loadCohorts();
@@ -40,7 +42,7 @@ export function CohortsListTab({ onOpenCohortTab, onOpenCohortForm }: CohortsLis
       setCohorts((prev) => prev.filter((c) => c.id !== cohortId));
       setConfirmDeleteId(null);
     } catch (err) {
-      setError('Error deleting cohort: ' + (err as Error).message);
+      setError(t('cohorts.errorDelete', { msg: (err as Error).message }));
     } finally {
       setDeleting(null);
     }
@@ -53,11 +55,9 @@ export function CohortsListTab({ onOpenCohortTab, onOpenCohortForm }: CohortsLis
           <div>
             <h1 className="text-xl font-semibold text-fg flex items-center gap-2">
               <UsersIcon className="w-5 h-5 text-sky" />
-              Your Cohorts
+              {t('cohorts.title')}
             </h1>
-            <p className="text-sm text-muted mt-0.5">
-              Select a cohort to manage materials, progress, assignments, and schedule.
-            </p>
+            <p className="text-sm text-muted mt-0.5">{t('cohorts.subtitle')}</p>
           </div>
           <button
             type="button"
@@ -65,7 +65,7 @@ export function CohortsListTab({ onOpenCohortTab, onOpenCohortForm }: CohortsLis
             className="inline-flex items-center gap-1.5 bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition text-xs font-medium"
           >
             <PlusIcon className="w-3.5 h-3.5" />
-            New Cohort
+            {t('common.newCohort')}
           </button>
         </div>
 
@@ -76,22 +76,20 @@ export function CohortsListTab({ onOpenCohortTab, onOpenCohortForm }: CohortsLis
         )}
 
         {loading ? (
-          <div className="py-16 text-center text-sm text-faint">Loading cohorts…</div>
+          <div className="py-16 text-center text-sm text-faint">{t('cohorts.loading')}</div>
         ) : cohorts.length === 0 ? (
           <div className="bg-surface p-12 rounded-xl border border-line text-center">
             <div className="w-14 h-14 bg-sky-soft text-sky rounded-full flex items-center justify-center mx-auto mb-4">
               <UsersIcon className="w-7 h-7" />
             </div>
-            <h3 className="text-base font-semibold text-fg mb-1">No cohorts yet</h3>
-            <p className="text-sm text-muted mb-5">
-              Create your first cohort to start tracking progress, assignments, and schedules.
-            </p>
+            <h3 className="text-base font-semibold text-fg mb-1">{t('cohorts.emptyTitle')}</h3>
+            <p className="text-sm text-muted mb-5">{t('cohorts.emptyBody')}</p>
             <button
               type="button"
               onClick={onOpenCohortForm}
               className="bg-primary text-white px-5 py-2 rounded-lg hover:bg-primary-hover transition text-xs font-medium"
             >
-              Create Cohort
+              {t('cohorts.create')}
             </button>
           </div>
         ) : (
@@ -122,9 +120,9 @@ export function CohortsListTab({ onOpenCohortTab, onOpenCohortForm }: CohortsLis
                           </span>
                         </div>
                         <p className="text-xs text-muted mt-0.5">
-                          {cohort.scheduleDate ? cohort.scheduleDate : 'No session set'}
+                          {cohort.scheduleDate ? cohort.scheduleDate : t('cohorts.noSession')}
                           {cohort.scheduleTime ? ` · ${cohort.scheduleTime}` : ''}
-                          {cohort.room ? ` · Room ${cohort.room}` : ''}
+                          {cohort.room ? ` · ${t('common.room', { room: cohort.room })}` : ''}
                         </p>
                       </div>
                     </div>
@@ -138,14 +136,14 @@ export function CohortsListTab({ onOpenCohortTab, onOpenCohortForm }: CohortsLis
                         disabled={deleting === cohort.id}
                         className="px-2.5 py-1 rounded-md bg-red-600 text-white text-xs font-medium hover:bg-red-700 disabled:opacity-50"
                       >
-                        {deleting === cohort.id ? 'Deleting…' : 'Confirm'}
+                        {deleting === cohort.id ? t('common.deleting') : t('common.confirm')}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
                         className="px-2.5 py-1 rounded-md bg-surface-3 text-muted text-xs hover:bg-line"
                       >
-                        Cancel
+                        {t('common.cancel')}
                       </button>
                     </div>
                   ) : (
@@ -153,8 +151,8 @@ export function CohortsListTab({ onOpenCohortTab, onOpenCohortForm }: CohortsLis
                       type="button"
                       onClick={() => setConfirmDeleteId(cohort.id)}
                       className="p-2 rounded-md text-faint hover:text-danger hover:bg-danger-soft transition shrink-0"
-                      title={`Delete ${cohort.name}`}
-                      aria-label={`Delete ${cohort.name}`}
+                      title={t('cohorts.deleteTitle', { name: cohort.name })}
+                      aria-label={t('cohorts.deleteTitle', { name: cohort.name })}
                     >
                       <TrashIcon className="w-4 h-4" />
                     </button>

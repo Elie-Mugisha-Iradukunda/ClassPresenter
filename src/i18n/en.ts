@@ -109,6 +109,67 @@ export const en = {
   'time.todayAt': 'Today, {time}',
   'time.yesterdayAt': 'Yesterday, {time}',
   'time.daysAgo': '{count}d ago',
+
+  // Common (cohorts batch)
+  'common.back': 'Back',
+  'common.confirm': 'Confirm',
+  'common.deleting': 'Deleting…',
+  'common.remove': 'Remove',
+  'common.room': 'Room {room}',
+  'common.closeTab': 'Close Tab',
+  'common.saving': 'Saving…',
+  'common.saveChanges': 'Save Changes',
+  'sessionType.Day': 'Day',
+  'sessionType.Evening': 'Evening',
+  'sessionType.Weekend': 'Weekend',
+
+  // Cohorts list
+  'cohorts.title': 'Your Cohorts',
+  'cohorts.subtitle': 'Select a cohort to manage materials, progress, assignments, and schedule.',
+  'cohorts.loading': 'Loading cohorts…',
+  'cohorts.emptyTitle': 'No cohorts yet',
+  'cohorts.emptyBody':
+    'Create your first cohort to start tracking progress, assignments, and schedules.',
+  'cohorts.create': 'Create Cohort',
+  'cohorts.noSession': 'No session set',
+  'cohorts.noSessionLabel': 'No session label',
+  'cohorts.deleteTitle': 'Delete {name}',
+  'cohorts.errorLoad': 'Error loading cohorts: {msg}',
+  'cohorts.errorDelete': 'Error deleting cohort: {msg}',
+
+  // Cohort form
+  'cohortForm.nameRequired': 'Cohort name is required.',
+  'cohortForm.errorCreate': 'Error creating cohort: {msg}',
+  'cohortForm.nameLabel': 'Cohort Name',
+  'cohortForm.namePlaceholder': 'e.g., Year 4 Software Engineering (Day)',
+  'cohortForm.sessionType': 'Session Type',
+  'cohortForm.whenDuringDay': 'When during the day?',
+  'cohortForm.morning': 'Morning',
+  'cohortForm.afternoon': 'Afternoon',
+  'cohortForm.allDay': 'All day',
+  'cohortForm.startsAt': 'Class starts at',
+  'cohortForm.roomLabel': 'Room (optional)',
+  'cohortForm.roomPlaceholder': 'e.g., Room 205, Lecture Hall A',
+  'cohortForm.materialsLabel': 'Starting PDF Materials (optional)',
+  'cohortForm.browse': 'Browse files',
+  'cohortForm.dropHint': 'Drag and drop PDF files here, or browse from your computer.',
+  'cohortForm.creating': 'Creating Cohort…',
+
+  // Cohort tab
+  'cohort.loading': 'Loading cohort…',
+  'cohort.notFound': 'Cohort not found',
+  'cohort.errorLoad': 'Error loading cohort: {msg}',
+  'cohort.editToggle': 'Edit Cohort',
+  'cohort.closeEdit': 'Close Edit',
+  'cohort.editTitle': 'Edit Cohort Details',
+  'cohort.startTime': 'Start Time',
+  'cohort.room': 'Room',
+  'cohort.roomPlaceholder': 'e.g., Hall A',
+  'cohort.section.overview': 'Overview',
+  'cohort.section.materials': 'Materials',
+  'cohort.section.assignments': 'Assignments',
+  'cohort.section.schedule': 'Schedule',
+  'cohort.section.pace': 'Pace',
 } as const;
 
 export type TranslationKey = keyof typeof en;

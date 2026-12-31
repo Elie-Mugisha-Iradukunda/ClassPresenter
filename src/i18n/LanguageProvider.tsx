@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { translate, type Language, type TranslationKey } from './index';
 
 const STORAGE_KEY = 'cp-lang';
@@ -33,11 +33,15 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  const value: LanguageContextValue = {
-    lang,
-    setLang,
-    t: (key, vars) => translate(lang, key, vars),
-  };
+  const t = useCallback(
+    (key: TranslationKey, vars?: Record<string, string | number>) => translate(lang, key, vars),
+    [lang]
+  );
+
+  const value = useMemo<LanguageContextValue>(
+    () => ({ lang, setLang, t }),
+    [lang, t]
+  );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }

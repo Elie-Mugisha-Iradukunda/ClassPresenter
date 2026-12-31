@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Cohort, CohortType } from '../../../domain/cohorts/cohort.entity';
 import { CohortRepositoryIpc } from '../../../adapters/ipc/cohort.ipc';
+import { useT } from '../../../i18n/LanguageProvider';
+import type { TranslationKey } from '../../../i18n';
 import { DeckManager } from '../deck/DeckManager';
 import { MaterialsOverview } from '../cohort/MaterialsOverview';
 import { AssignmentManager } from '../assignment/AssignmentManager';
@@ -28,6 +30,7 @@ interface CohortTabProps {
 }
 
 export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: CohortTabProps) {
+  const { t } = useT();
   const [cohort, setCohort] = useState<Cohort | null>(null);
   const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
   const [totalSlides, setTotalSlides] = useState(0);
@@ -61,14 +64,14 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
           room: c.room ?? '',
         });
       } else {
-        setError('Cohort not found');
+        setError(t('cohort.notFound'));
       }
     } catch (err) {
-      setError('Error loading cohort: ' + (err as Error).message);
+      setError(t('cohort.errorLoad', { msg: (err as Error).message }));
     } finally {
       setLoading(false);
     }
-  }, [cohortId]);
+  }, [cohortId, t]);
 
   useEffect(() => {
     setSelectedDeckId(null);
@@ -81,7 +84,7 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
   const handleSaveCohort = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editForm.name.trim()) {
-      setEditError('Cohort name is required.');
+      setEditError(t('cohortForm.nameRequired'));
       return;
     }
     setSavingEdit(true);
@@ -121,7 +124,7 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full text-muted text-sm">
-        Loading cohort…
+        {t('cohort.loading')}
       </div>
     );
   }
@@ -130,25 +133,25 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
     return (
       <div className="flex-1 bg-canvas flex flex-col items-center justify-center p-8">
         <div className="bg-surface p-8 rounded-xl border border-line text-center">
-          <h2 className="text-lg font-semibold text-fg mb-2">{error || 'Cohort not found'}</h2>
+          <h2 className="text-lg font-semibold text-fg mb-2">{error || t('cohort.notFound')}</h2>
           <button
             type="button"
             onClick={onClose}
             className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition text-sm mt-3"
           >
-            Close Tab
+            {t('common.closeTab')}
           </button>
         </div>
       </div>
     );
   }
 
-  const navItems: Array<{ id: CohortSection; label: string; icon: React.ReactNode }> = [
-    { id: 'overview', label: 'Overview', icon: <HomeIcon className="w-3.5 h-3.5" /> },
-    { id: 'materials', label: 'Materials', icon: <FilePdfIcon className="w-3.5 h-3.5" /> },
-    { id: 'assignments', label: 'Assignments', icon: <ClipboardIcon className="w-3.5 h-3.5" /> },
-    { id: 'schedule', label: 'Schedule', icon: <CalendarIcon className="w-3.5 h-3.5" /> },
-    { id: 'pace', label: 'Pace', icon: <ClockIcon className="w-3.5 h-3.5" /> },
+  const navItems: Array<{ id: CohortSection; labelKey: TranslationKey; icon: React.ReactNode }> = [
+    { id: 'overview', labelKey: 'cohort.section.overview', icon: <HomeIcon className="w-3.5 h-3.5" /> },
+    { id: 'materials', labelKey: 'cohort.section.materials', icon: <FilePdfIcon className="w-3.5 h-3.5" /> },
+    { id: 'assignments', labelKey: 'cohort.section.assignments', icon: <ClipboardIcon className="w-3.5 h-3.5" /> },
+    { id: 'schedule', labelKey: 'cohort.section.schedule', icon: <CalendarIcon className="w-3.5 h-3.5" /> },
+    { id: 'pace', labelKey: 'cohort.section.pace', icon: <ClockIcon className="w-3.5 h-3.5" /> },
   ];
 
   return (
@@ -167,12 +170,12 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
               </span>
               {cohort.room && (
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-soft text-sky shrink-0">
-                  Room {cohort.room}
+                  {t('common.room', { room: cohort.room })}
                 </span>
               )}
             </div>
             <p className="text-[11px] text-muted">
-              {cohort.scheduleDate ? cohort.scheduleDate : 'No session label'}
+              {cohort.scheduleDate ? cohort.scheduleDate : t('cohorts.noSessionLabel')}
               {cohort.scheduleTime ? ` · ${cohort.scheduleTime}` : ''}
             </p>
           </div>
@@ -192,7 +195,7 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
               }`}
             >
               {item.icon}
-              {item.label}
+              {t(item.labelKey)}
             </button>
           ))}
         </div>
@@ -203,7 +206,7 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line bg-surface text-fg-soft hover:bg-surface-2 text-xs font-medium transition"
         >
           <EditIcon className="w-3.5 h-3.5" />
-          {isEditing ? 'Close Edit' : 'Edit Cohort'}
+          {isEditing ? t('cohort.closeEdit') : t('cohort.editToggle')}
         </button>
       </div>
 
@@ -216,10 +219,10 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
               onSubmit={(e) => void handleSaveCohort(e)}
               className="bg-surface rounded-xl border border-accent-600/40 p-5 space-y-4"
             >
-              <h3 className="text-sm font-semibold text-fg">Edit Cohort Details</h3>
+              <h3 className="text-sm font-semibold text-fg">{t('cohort.editTitle')}</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
                 <div className="lg:col-span-2">
-                  <label className="block text-xs font-medium text-fg-soft mb-1">Cohort Name *</label>
+                  <label className="block text-xs font-medium text-fg-soft mb-1">{t('cohortForm.nameLabel')} *</label>
                   <input
                     type="text"
                     value={editForm.name}
@@ -228,19 +231,19 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-fg-soft mb-1">Session Type</label>
+                  <label className="block text-xs font-medium text-fg-soft mb-1">{t('cohortForm.sessionType')}</label>
                   <select
                     value={editForm.type}
                     onChange={(e) => setEditForm({ ...editForm, type: e.target.value as CohortType })}
                     className="w-full border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
                   >
-                    <option value="Day">Day</option>
-                    <option value="Evening">Evening</option>
-                    <option value="Weekend">Weekend</option>
+                    <option value="Day">{t('sessionType.Day')}</option>
+                    <option value="Evening">{t('sessionType.Evening')}</option>
+                    <option value="Weekend">{t('sessionType.Weekend')}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-fg-soft mb-1">Start Time</label>
+                  <label className="block text-xs font-medium text-fg-soft mb-1">{t('cohort.startTime')}</label>
                   <input
                     type="time"
                     value={editForm.scheduleTime}
@@ -249,12 +252,12 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-fg-soft mb-1">Room</label>
+                  <label className="block text-xs font-medium text-fg-soft mb-1">{t('cohort.room')}</label>
                   <input
                     type="text"
                     value={editForm.room}
                     onChange={(e) => setEditForm({ ...editForm, room: e.target.value })}
-                    placeholder="e.g., Hall A"
+                    placeholder={t('cohort.roomPlaceholder')}
                     className="w-full border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
                   />
                 </div>
@@ -266,14 +269,14 @@ export function CohortTab({ cohortId, onClose, onPresent, onCohortUpdated }: Coh
                   disabled={savingEdit}
                   className="bg-primary text-white px-4 py-1.5 rounded-md text-xs font-medium hover:bg-primary-hover disabled:opacity-50"
                 >
-                  {savingEdit ? 'Saving…' : 'Save Changes'}
+                  {savingEdit ? t('common.saving') : t('common.saveChanges')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsEditing(false)}
                   className="bg-line text-fg-soft px-4 py-1.5 rounded-md text-xs font-medium hover:bg-line-strong"
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </button>
               </div>
             </form>

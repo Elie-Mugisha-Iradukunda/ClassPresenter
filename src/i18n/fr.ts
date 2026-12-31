@@ -109,4 +109,67 @@ export const fr: Record<TranslationKey, string> = {
   'time.todayAt': "Aujourd'hui, {time}",
   'time.yesterdayAt': 'Hier, {time}',
   'time.daysAgo': 'il y a {count} j',
+
+  // Common (cohorts batch)
+  'common.back': 'Retour',
+  'common.confirm': 'Confirmer',
+  'common.deleting': 'Suppression…',
+  'common.remove': 'Retirer',
+  'common.room': 'Salle {room}',
+  'common.closeTab': "Fermer l'onglet",
+  'common.saving': 'Enregistrement…',
+  'common.saveChanges': 'Enregistrer les modifications',
+  'sessionType.Day': 'Jour',
+  'sessionType.Evening': 'Soir',
+  'sessionType.Weekend': 'Week-end',
+
+  // Cohorts list
+  'cohorts.title': 'Vos cohortes',
+  'cohorts.subtitle':
+    "Sélectionnez une cohorte pour gérer le matériel, la progression, les devoirs et l'emploi du temps.",
+  'cohorts.loading': 'Chargement des cohortes…',
+  'cohorts.emptyTitle': "Aucune cohorte pour l'instant",
+  'cohorts.emptyBody':
+    'Créez votre première cohorte pour suivre la progression, les devoirs et les emplois du temps.',
+  'cohorts.create': 'Créer une cohorte',
+  'cohorts.noSession': 'Aucune session définie',
+  'cohorts.noSessionLabel': 'Aucun libellé de session',
+  'cohorts.deleteTitle': 'Supprimer {name}',
+  'cohorts.errorLoad': 'Erreur lors du chargement des cohortes : {msg}',
+  'cohorts.errorDelete': 'Erreur lors de la suppression de la cohorte : {msg}',
+
+  // Cohort form
+  'cohortForm.nameRequired': 'Le nom de la cohorte est requis.',
+  'cohortForm.errorCreate': 'Erreur lors de la création de la cohorte : {msg}',
+  'cohortForm.nameLabel': 'Nom de la cohorte',
+  'cohortForm.namePlaceholder': 'ex. : 4e année Génie logiciel (Jour)',
+  'cohortForm.sessionType': 'Type de session',
+  'cohortForm.whenDuringDay': 'À quel moment de la journée ?',
+  'cohortForm.morning': 'Matin',
+  'cohortForm.afternoon': 'Après-midi',
+  'cohortForm.allDay': 'Toute la journée',
+  'cohortForm.startsAt': 'Le cours commence à',
+  'cohortForm.roomLabel': 'Salle (facultatif)',
+  'cohortForm.roomPlaceholder': 'ex. : Salle 205, Amphi A',
+  'cohortForm.materialsLabel': 'Documents PDF initiaux (facultatif)',
+  'cohortForm.browse': 'Parcourir les fichiers',
+  'cohortForm.dropHint':
+    'Glissez-déposez des fichiers PDF ici, ou parcourez votre ordinateur.',
+  'cohortForm.creating': 'Création de la cohorte…',
+
+  // Cohort tab
+  'cohort.loading': 'Chargement de la cohorte…',
+  'cohort.notFound': 'Cohorte introuvable',
+  'cohort.errorLoad': 'Erreur lors du chargement de la cohorte : {msg}',
+  'cohort.editToggle': 'Modifier la cohorte',
+  'cohort.closeEdit': 'Fermer',
+  'cohort.editTitle': 'Modifier les détails de la cohorte',
+  'cohort.startTime': 'Heure de début',
+  'cohort.room': 'Salle',
+  'cohort.roomPlaceholder': 'ex. : Salle A',
+  'cohort.section.overview': "Vue d'ensemble",
+  'cohort.section.materials': 'Matériel',
+  'cohort.section.assignments': 'Devoirs',
+  'cohort.section.schedule': 'Emploi du temps',
+  'cohort.section.pace': 'Rythme',
 };
