@@ -198,8 +198,7 @@ async function renderAllViews(pageNum, notifyMain = true) {
   }
 }
 
-function toggleBlank(mode) {
-  blankMode = blankMode === mode ? null : mode;
+function renderBlankUi() {
   btnBlack.classList.toggle('active', blankMode === 'black');
   btnWhite.classList.toggle('active', blankMode === 'white');
   if (blankMode) {
@@ -208,6 +207,11 @@ function toggleBlank(mode) {
   } else {
     blankTag.classList.remove('show');
   }
+}
+
+function toggleBlank(mode) {
+  blankMode = blankMode === mode ? null : mode;
+  renderBlankUi();
   window.pdfAPI?.setBlankMode(blankMode);
 }
 
@@ -293,6 +297,14 @@ document.addEventListener('keydown', (e) => {
 if (window.pdfAPI?.onGoToSlide) {
   window.pdfAPI.onGoToSlide((slideNumber) => {
     void renderAllViews(slideNumber, false);
+  });
+}
+
+// Keep the console's blank indicator in sync when the projector window initiates a blank
+if (window.pdfAPI?.onBlankMode) {
+  window.pdfAPI.onBlankMode((mode) => {
+    blankMode = mode;
+    renderBlankUi();
   });
 }
 

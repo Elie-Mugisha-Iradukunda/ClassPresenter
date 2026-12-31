@@ -18,7 +18,11 @@ interface PresentationSession {
   cohortId: string | null;
   currentSlide: number;
   lastSlideChangeAt: number;
+  // `paused` is the effective timing state (manual pause OR blanked screen).
+  // The two inputs are tracked separately so one never silently clears the other.
   paused: boolean;
+  manuallyPaused: boolean;
+  blanked: boolean;
   audienceWindow: BrowserWindow | null;
   consoleWindow: BrowserWindow | null;
   // webContents IDs captured at creation so map entries can always be released,
@@ -190,6 +194,15 @@ function recordPauseResume(session: PresentationSession, paused: boolean): void 
 
   session.paused = paused;
   session.lastSlideChangeAt = now;
+}
+
+// Recompute the effective pause state. recordPauseResume is only invoked on an actual
+// transition, so no duplicate pause/resume rows are written when the state is unchanged.
+function updatePauseState(session: PresentationSession): void {
+  const effective = session.manuallyPaused || session.blanked;
+  if (effective !== session.paused) {
+    recordPauseResume(session, effective);
+  }
 }
 
 function closeSession(session: PresentationSession, flushTiming = true): void {
@@ -381,6 +394,8 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
           currentSlide: initialSlide,
           lastSlideChangeAt: Date.now(),
           paused: false,
+          manuallyPaused: false,
+          blanked: false,
           audienceWindow: null,
           consoleWindow: null,
           audienceContentsId: null,
@@ -520,17 +535,33 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
   ipcMain.on('pdf:set-blank-mode', (event, mode: 'black' | 'white' | null) => {
     const session = getSession(event.sender);
     if (!session) return;
-    if (session.audienceWindow && !session.audienceWindow.isDestroyed()) {
+    // Mirror the blank state to every presentation window except the sender, so the
+    // presenter console and the projector never disagree about what is on screen.
+    const senderId = event.sender.id;
+    if (
+      session.audienceWindow &&
+      !session.audienceWindow.isDestroyed() &&
+      session.audienceWindow.webContents.id !== senderId
+    ) {
       session.audienceWindow.webContents.send('pdf:apply-blank-mode', mode);
     }
-    // Pause timing automatically while screen is blanked
-    recordPauseResume(session, mode !== null);
+    if (
+      session.consoleWindow &&
+      !session.consoleWindow.isDestroyed() &&
+      session.consoleWindow.webContents.id !== senderId
+    ) {
+      session.consoleWindow.webContents.send('pdf:apply-blank-mode', mode);
+    }
+    // Blanking pauses the timing clock; unblanking resumes only if not manually paused.
+    session.blanked = mode !== null;
+    updatePauseState(session);
   });
 
   ipcMain.on('pdf:set-paused', (event, paused: boolean) => {
     const session = getSession(event.sender);
     if (!session) return;
-    recordPauseResume(session, Boolean(paused));
+    session.manuallyPaused = Boolean(paused);
+    updatePauseState(session);
   });
 
   ipcMain.on('pdf:end-presentation', (event) => {
