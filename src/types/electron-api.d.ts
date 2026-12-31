@@ -94,14 +94,22 @@ export interface ElectronAPI {
   createSchedule: (schedule: {
     id: string;
     cohortId: string;
-    dayOfWeek: DayOfWeek;
     startTime: string;
     endTime: string;
+    eventDate?: string | null;
+    title?: string | null;
+    description?: string | null;
+    remind?: boolean;
+    dayOfWeek?: DayOfWeek;
   }) => Promise<Schedule>;
   updateSchedule: (id: string, updates: {
     dayOfWeek?: DayOfWeek;
     startTime?: string;
     endTime?: string;
+    eventDate?: string | null;
+    title?: string | null;
+    description?: string | null;
+    remind?: boolean;
   }) => Promise<Schedule | null>;
   deleteSchedule: (id: string) => Promise<boolean>;
 

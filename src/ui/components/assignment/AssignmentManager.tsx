@@ -3,6 +3,7 @@ import type { Assignment } from '../../../domain/assignments/assignment.entity';
 import { AssignmentRepositoryIpc } from '../../../adapters/ipc/assignment.ipc';
 import { formatShortDate } from '../../utils/format';
 import { EditIcon, PlusIcon, TrashIcon } from '../common/Icons';
+import { useT } from '../../../i18n/LanguageProvider';
 
 const assignmentRepo = new AssignmentRepositoryIpc();
 
@@ -11,6 +12,7 @@ interface AssignmentManagerProps {
 }
 
 export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
+  const { t, lang } = useT();
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -35,9 +37,9 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
       const data = await assignmentRepo.listByCohort(cohortId);
       setAssignments(data);
     } catch (err) {
-      notify('Error loading assignments: ' + (err as Error).message, 'err');
+      notify(t('assign.errorLoad', { msg: (err as Error).message }), 'err');
     }
-  }, [cohortId, notify]);
+  }, [cohortId, notify, t]);
 
   useEffect(() => {
     void loadAssignments();
@@ -46,11 +48,11 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title.trim()) {
-      notify('Please enter an assignment title.', 'err');
+      notify(t('assign.needTitle'), 'err');
       return;
     }
     if (formData.release_date && formData.due_date && formData.due_date < formData.release_date) {
-      notify('Due date cannot be earlier than the release date.', 'err');
+      notify(t('assign.dueBeforeRelease'), 'err');
       return;
     }
 
@@ -62,7 +64,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
           releaseDate: formData.release_date || null,
           dueDate: formData.due_date || null,
         });
-        notify('Assignment updated.');
+        notify(t('assign.updated'));
       } else {
         await assignmentRepo.create({
           id: `assign-${Date.now()}`,
@@ -72,14 +74,14 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
           releaseDate: formData.release_date || undefined,
           dueDate: formData.due_date || undefined,
         });
-        notify('Assignment created.');
+        notify(t('assign.created'));
       }
 
       setFormData({ id: '', title: '', description: '', release_date: '', due_date: '' });
       setEditingId(null);
       await loadAssignments();
     } catch (err) {
-      notify('Error saving assignment: ' + (err as Error).message, 'err');
+      notify(t('assign.errorSave', { msg: (err as Error).message }), 'err');
     }
   };
 
@@ -98,10 +100,10 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
     try {
       await assignmentRepo.delete(id);
       setConfirmDeleteId(null);
-      notify('Assignment deleted.');
+      notify(t('assign.deleted'));
       await loadAssignments();
     } catch (err) {
-      notify('Error deleting assignment: ' + (err as Error).message, 'err');
+      notify(t('assign.errorDelete', { msg: (err as Error).message }), 'err');
     }
   };
 
@@ -112,10 +114,8 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
     <div className="bg-surface rounded-xl border border-line p-5">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-base font-semibold text-fg">Assignments</h2>
-          <p className="text-xs text-muted mt-0.5">
-            Track release and due dates for this cohort.
-          </p>
+          <h2 className="text-base font-semibold text-fg">{t('assign.title')}</h2>
+          <p className="text-xs text-muted mt-0.5">{t('assign.subtitle')}</p>
         </div>
         {!editingId && (
           <button
@@ -127,7 +127,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
             className="inline-flex items-center gap-1 bg-primary text-white px-3 py-1.5 rounded-lg hover:bg-primary-hover transition text-xs font-medium"
           >
             <PlusIcon className="w-3.5 h-3.5" />
-            Add Assignment
+            {t('assign.add')}
           </button>
         )}
       </div>
@@ -138,22 +138,22 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
           className="mb-4 p-4 bg-surface-2 border border-line rounded-lg space-y-3"
         >
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
-            {editingId === 'new' ? 'New Assignment' : 'Edit Assignment'}
+            {editingId === 'new' ? t('assign.newTitle') : t('assign.editTitle')}
           </h3>
           <div>
-            <label className="block text-xs font-medium text-fg-soft mb-1">Title *</label>
+            <label className="block text-xs font-medium text-fg-soft mb-1">{t('assign.titleLabel')} *</label>
             <input
               type="text"
               className="w-full bg-surface border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              placeholder="e.g., Chapter 5 Reading"
+              placeholder={t('assign.titlePlaceholder')}
               autoFocus
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-fg-soft mb-1">Release Date</label>
+              <label className="block text-xs font-medium text-fg-soft mb-1">{t('assign.releaseDate')}</label>
               <input
                 type="date"
                 className="w-full bg-surface border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
@@ -162,7 +162,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-fg-soft mb-1">Due Date</label>
+              <label className="block text-xs font-medium text-fg-soft mb-1">{t('assign.dueDate')}</label>
               <input
                 type="date"
                 className="w-full bg-surface border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
@@ -172,13 +172,13 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-fg-soft mb-1">Description</label>
+            <label className="block text-xs font-medium text-fg-soft mb-1">{t('assign.description')}</label>
             <textarea
               className="w-full bg-surface border border-line-strong rounded-md px-3 py-1.5 text-sm focus:border-accent-600 focus:outline-none"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               rows={2}
-              placeholder="Instructions or notes for this cohort"
+              placeholder={t('assign.descriptionPlaceholder')}
             />
           </div>
           <div className="flex gap-2">
@@ -186,7 +186,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
               type="submit"
               className="bg-primary text-white px-3.5 py-1.5 rounded-md hover:bg-primary-hover transition text-xs font-medium"
             >
-              {editingId === 'new' ? 'Create' : 'Save Changes'}
+              {editingId === 'new' ? t('assign.create') : t('common.saveChanges')}
             </button>
             <button
               type="button"
@@ -196,7 +196,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
               }}
               className="bg-line text-fg-soft px-3.5 py-1.5 rounded-md hover:bg-line-strong transition text-xs font-medium"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
           </div>
         </form>
@@ -204,7 +204,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
 
       {assignments.length === 0 && !editingId ? (
         <p className="text-xs text-muted text-center py-6 bg-surface-2 rounded-lg border border-dashed border-line-strong">
-          No assignments for this cohort yet.
+          {t('assign.empty')}
         </p>
       ) : (
         <div className="divide-y divide-line">
@@ -218,7 +218,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
                     <span className="text-sm font-medium text-fg">{a.title}</span>
                     {isOverdue && (
                       <span className="text-[10px] font-medium bg-danger-soft text-danger border border-danger-border px-1.5 py-0.5 rounded-full">
-                        Overdue
+                        {t('home.overdue')}
                       </span>
                     )}
                   </div>
@@ -226,7 +226,10 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
                     <p className="text-xs text-muted mt-0.5">{a.description}</p>
                   )}
                   <p className="text-[11px] text-muted mt-1 tabular-nums">
-                    Released: {formatShortDate(a.releaseDate)} · Due: {formatShortDate(a.dueDate)}
+                    {t('assign.releasedDue', {
+                      released: formatShortDate(a.releaseDate, lang),
+                      due: formatShortDate(a.dueDate, lang),
+                    })}
                   </p>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
@@ -237,14 +240,14 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
                         onClick={() => void handleDelete(a.id)}
                         className="px-2 py-1 rounded bg-red-600 text-white text-[11px] font-medium hover:bg-red-700"
                       >
-                        Delete
+                        {t('common.delete')}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
                         className="px-2 py-1 rounded bg-surface-3 text-muted text-[11px] hover:bg-line"
                       >
-                        Cancel
+                        {t('common.cancel')}
                       </button>
                     </>
                   ) : (
@@ -253,7 +256,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
                         type="button"
                         onClick={() => handleEdit(a)}
                         className="p-1.5 rounded-md text-faint hover:text-fg hover:bg-surface-3 transition"
-                        title="Edit assignment"
+                        title={t('assign.editBtn')}
                       >
                         <EditIcon className="w-3.5 h-3.5" />
                       </button>
@@ -261,7 +264,7 @@ export function AssignmentManager({ cohortId }: AssignmentManagerProps) {
                         type="button"
                         onClick={() => setConfirmDeleteId(a.id)}
                         className="p-1.5 rounded-md text-faint hover:text-danger hover:bg-danger-soft transition"
-                        title="Delete assignment"
+                        title={t('assign.deleteBtn')}
                       >
                         <TrashIcon className="w-3.5 h-3.5" />
                       </button>

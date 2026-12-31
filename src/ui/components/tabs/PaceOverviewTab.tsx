@@ -10,6 +10,7 @@ import { formatMinutes } from '../../utils/format';
 import { ClockIcon, PlayIcon } from '../common/Icons';
 import { DurationValue } from '../common/DurationValue';
 import { HelpTip } from '../common/HelpTip';
+import { useT } from '../../../i18n/LanguageProvider';
 
 const cohortRepo = new CohortRepositoryIpc();
 const deckRepo = new DeckRepositoryIpc();
@@ -39,6 +40,7 @@ function StatTile({ label, value, accent = false }: { label: string; value: stri
 }
 
 export function PaceOverviewTab({ onPresentDeck }: PaceOverviewTabProps) {
+  const { t } = useT();
   const [rows, setRows] = useState<PaceRow[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -106,32 +108,26 @@ export function PaceOverviewTab({ onPresentDeck }: PaceOverviewTabProps) {
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold text-fg">
             <ClockIcon className="w-5 h-5 text-purple" />
-            Pace &amp; Completion
-            <HelpTip label="How these estimates work">
-              Estimated time left = average time per slide × slides remaining, computed from each
-              slide's dwell time while presenting, then summed across materials. Confidence grows
-              with the number of slides presented: rough (under 5), moderate (5–19), high (20+).
-            </HelpTip>
+            {t('pace.title')}
+            <HelpTip label={t('pace.title')}>{t('pace.overviewHelp')}</HelpTip>
           </h1>
-          <p className="mt-0.5 text-sm text-muted">
-            Estimated time remaining across every tracked material, grouped by cohort.
-          </p>
+          <p className="mt-0.5 text-sm text-muted">{t('pace.subtitle')}</p>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatTile label="Total time left" value={formatMinutes(totalMinutes)} accent />
-          <StatTile label="Materials" value={String(rows.length)} />
-          <StatTile label="With estimates" value={String(trackedCount)} />
-          <StatTile label="Cohorts" value={String(groups.length)} />
+          <StatTile label={t('pace.totalTimeLeft')} value={formatMinutes(totalMinutes)} accent />
+          <StatTile label={t('pace.materials')} value={String(rows.length)} />
+          <StatTile label={t('pace.withEstimates')} value={String(trackedCount)} />
+          <StatTile label={t('pace.cohorts')} value={String(groups.length)} />
         </div>
 
         {loading ? (
           <div className="rounded-xl border border-line bg-surface py-12 text-center text-sm text-faint">
-            Calculating pace estimates…
+            {t('pace.calculating')}
           </div>
         ) : rows.length === 0 ? (
           <div className="rounded-xl border border-line bg-surface py-12 text-center text-sm text-muted">
-            No course materials imported yet. Add PDFs inside a cohort to see pace estimates.
+            {t('pace.empty')}
           </div>
         ) : (
           <div className="space-y-4">
@@ -154,19 +150,19 @@ export function PaceOverviewTab({ onPresentDeck }: PaceOverviewTabProps) {
                       </span>
                     </div>
                     <span className="shrink-0 text-xs text-muted">
-                      {hasEstimates ? `≈ ${formatMinutes(cohortMinutes)} left` : 'no timing yet'}
+                      {hasEstimates ? `≈ ${formatMinutes(cohortMinutes)}` : t('pace.noTiming')}
                     </span>
                   </header>
 
                   <table className="w-full text-sm">
                     <thead className="bg-surface-2 text-xs uppercase tracking-wider text-muted">
                       <tr>
-                        <th className="px-4 py-2 text-left font-medium">Material</th>
-                        <th className="px-4 py-2 text-left font-medium">Progress</th>
-                        <th className="px-4 py-2 text-left font-medium">Avg / Slide</th>
-                        <th className="px-4 py-2 text-left font-medium">Est. Left</th>
-                        <th className="px-4 py-2 text-left font-medium">Confidence</th>
-                        <th className="px-4 py-2 text-right font-medium">Action</th>
+                        <th className="px-4 py-2 text-left font-medium">{t('pace.colMaterial')}</th>
+                        <th className="px-4 py-2 text-left font-medium">{t('pace.colProgress')}</th>
+                        <th className="px-4 py-2 text-left font-medium">{t('pace.colAvg')}</th>
+                        <th className="px-4 py-2 text-left font-medium">{t('pace.colEstLeft')}</th>
+                        <th className="px-4 py-2 text-left font-medium">{t('pace.colConfidence')}</th>
+                        <th className="px-4 py-2 text-right font-medium">{t('pace.colAction')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
@@ -196,13 +192,14 @@ export function PaceOverviewTab({ onPresentDeck }: PaceOverviewTabProps) {
                               {estimate ? (
                                 <DurationValue minutes={estimate.estimatedRemainingMinutes} />
                               ) : (
-                                <span className="font-normal text-faint">No timing data</span>
+                                <span className="font-normal text-faint">{t('pace.noTimingData')}</span>
                               )}
                             </td>
                             <td className="px-4 py-3">
                               {estimate ? (
-                                <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] capitalize text-fg-soft">
-                                  {estimate.confidence} ({estimate.sampleSize})
+                                <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] text-fg-soft">
+                                  {t(`confidence.${estimate.confidence}` as 'confidence.rough')} (
+                                  {estimate.sampleSize})
                                 </span>
                               ) : (
                                 <span className="text-xs text-faint">—</span>
@@ -215,7 +212,7 @@ export function PaceOverviewTab({ onPresentDeck }: PaceOverviewTabProps) {
                                 className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-white transition hover:bg-accent-600"
                               >
                                 <PlayIcon className="w-3 h-3" />
-                                Present
+                                {t('common.present')}
                               </button>
                             </td>
                           </tr>

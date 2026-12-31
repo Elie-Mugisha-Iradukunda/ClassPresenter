@@ -21,6 +21,8 @@ import {
   TrashIcon,
 } from '../common/Icons';
 import { HelpTip } from '../common/HelpTip';
+import { useT } from '../../../i18n/LanguageProvider';
+import type { TranslationKey } from '../../../i18n';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -30,11 +32,11 @@ const timingRepo = new TimingEventRepositoryIpc();
 
 const IDLE_THRESHOLD_MS = 10 * 60 * 1000; // 10 min break cap
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5];
-const HIGHLIGHT_COLORS = [
-  { hex: '#fef08a', label: 'Yellow' },
-  { hex: '#bbf7d0', label: 'Green' },
-  { hex: '#bae6fd', label: 'Blue' },
-  { hex: '#fbcfe8', label: 'Pink' },
+const HIGHLIGHT_COLORS: Array<{ hex: string; labelKey: TranslationKey }> = [
+  { hex: '#fef08a', labelKey: 'highlight.yellow' },
+  { hex: '#bbf7d0', labelKey: 'highlight.green' },
+  { hex: '#bae6fd', labelKey: 'highlight.blue' },
+  { hex: '#fbcfe8', labelKey: 'highlight.pink' },
 ];
 
 type ZoomMode = 'fit-width' | 'fit-page' | 'custom';
@@ -64,6 +66,7 @@ export function PresentationTab({
   onClose,
   onEnterFullscreen,
 }: PresentationTabProps) {
+  const { t } = useT();
   const [deck, setDeck] = useState<Deck | null>(null);
   const [filePath, setFilePath] = useState('');
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
@@ -210,11 +213,11 @@ export function PresentationTab({
           const loadedDeck = await deckRepo.get(deckId);
           if (cancelled || !isMountedRef.current) return;
           if (!loadedDeck) {
-            setError('Deck not found in database.');
+            setError(t('pdf.deckMissing'));
             return;
           }
           if (!loadedDeck.filePath) {
-            setError('This deck has no file path stored.');
+            setError(t('pdf.deckNoPath'));
             return;
           }
           targetPath = loadedDeck.filePath;
@@ -267,11 +270,11 @@ export function PresentationTab({
         setLoading(false);
 
         if (cohortId && startPage > 1) {
-          showToast(`Resumed at slide ${startPage} (Home to restart)`);
+          showToast(t('pdf.resumed', { slide: startPage }));
         }
       } catch (err) {
         if (cancelled || !isMountedRef.current) return;
-        setError('Error loading PDF: ' + (err as Error).message);
+        setError(t('pdf.errorLoad', { msg: (err as Error).message }));
         setLoading(false);
       }
     }
@@ -291,7 +294,7 @@ export function PresentationTab({
         loadingTaskRef.current = null;
       }
     };
-  }, [deckId, cohortId, standaloneFilePath, persistTiming, showToast]);
+  }, [deckId, cohortId, standaloneFilePath, persistTiming, showToast, t]);
 
   const commitPageChange = useCallback(
     (newPage: number, recordTracking = true) => {
@@ -427,16 +430,16 @@ export function PresentationTab({
             text,
             rects,
           });
-          showToast('Highlight saved');
+          showToast(t('pdf.toast.highlightSaved'));
         } catch (err) {
           console.error('[PresentationTab] Failed to persist highlight:', err);
-          showToast('Could not save highlight');
+          showToast(t('pdf.toast.highlightFailed'));
         }
       } else {
-        showToast('Highlighted (temporary — standalone PDF)');
+        showToast(t('pdf.toast.highlightTemp'));
       }
     },
-    [cohortId, deckId, showToast]
+    [cohortId, deckId, showToast, t]
   );
 
   const handleDeleteHighlight = useCallback(
@@ -456,17 +459,17 @@ export function PresentationTab({
   const handleCopySelection = useCallback(async () => {
     const selected = window.getSelection()?.toString() ?? '';
     if (!selected.trim()) {
-      showToast('Select text on a page first');
+      showToast(t('pdf.toast.selectFirst'));
       return;
     }
     try {
       await navigator.clipboard.writeText(selected);
-      showToast('Copied selection to clipboard');
+      showToast(t('pdf.toast.copied'));
     } catch {
       document.execCommand('copy');
-      showToast('Copied selection');
+      showToast(t('pdf.toast.copiedPlain'));
     }
-  }, [showToast]);
+  }, [showToast, t]);
 
   const handleTogglePause = useCallback(() => {
     if (!cohortId) return;
@@ -476,15 +479,15 @@ export function PresentationTab({
       void persistTiming(currentPageRef.current, 0, 'pause');
       isPausedRef.current = true;
       setIsPaused(true);
-      showToast('Timer paused');
+      showToast(t('pdf.toast.paused'));
     } else {
       lastSlideChangeAtRef.current = Date.now();
       void persistTiming(currentPageRef.current, 0, 'resume');
       isPausedRef.current = false;
       setIsPaused(false);
-      showToast('Timer resumed');
+      showToast(t('pdf.toast.resumed'));
     }
-  }, [cohortId, persistTiming, showToast]);
+  }, [cohortId, persistTiming, showToast, t]);
 
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
@@ -557,7 +560,7 @@ export function PresentationTab({
   if (loading) {
     return (
       <div className="flex-1 flex items-center justify-center bg-canvas-soft text-muted text-sm">
-        Opening PDF…
+        {t('pdf.opening')}
       </div>
     );
   }
@@ -565,14 +568,14 @@ export function PresentationTab({
   if (error || !pdfDoc || !filePath) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center bg-canvas-soft p-8 text-center">
-        <h2 className="text-base font-semibold text-fg mb-2">Unable to Open PDF</h2>
-        <p className="text-sm text-muted mb-5">{error || 'No file path stored for this deck.'}</p>
+        <h2 className="text-base font-semibold text-fg mb-2">{t('pdf.unableTitle')}</h2>
+        <p className="text-sm text-muted mb-5">{error || t('pdf.noPath')}</p>
         <button
           type="button"
           onClick={onClose}
           className="bg-primary text-white px-4 py-2 rounded-lg text-sm hover:bg-primary-hover"
         >
-          Close Tab
+          {t('common.closeTab')}
         </button>
       </div>
     );
@@ -594,10 +597,10 @@ export function PresentationTab({
                 ? 'bg-sky-soft text-sky'
                 : 'text-muted hover:bg-surface-3'
             }`}
-            title="Select & copy text (Ctrl+C)"
+            title={t('pdf.selectTitle')}
           >
             <CursorIcon className="w-3.5 h-3.5" />
-            Select
+            {t('pdf.selectTool')}
           </button>
           <button
             type="button"
@@ -607,10 +610,10 @@ export function PresentationTab({
                 ? 'bg-warning-soft text-warning'
                 : 'text-muted hover:bg-surface-3'
             }`}
-            title="Drag across text to highlight"
+            title={t('pdf.highlightTitle')}
           >
             <HighlighterIcon className="w-3.5 h-3.5" />
-            Highlight
+            {t('pdf.highlightTool')}
           </button>
           {toolMode === 'highlight' && (
             <div className="flex items-center gap-1 pl-1">
@@ -620,7 +623,7 @@ export function PresentationTab({
                   type="button"
                   onClick={() => setHighlightColor(c.hex)}
                   style={{ backgroundColor: c.hex }}
-                  title={c.label}
+                  title={t(c.labelKey)}
                   className={`w-4 h-4 rounded-full border transition ${
                     highlightColor === c.hex ? 'border-fg scale-110' : 'border-line-strong'
                   }`}
@@ -632,10 +635,10 @@ export function PresentationTab({
             type="button"
             onClick={() => void handleCopySelection()}
             className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs text-muted hover:bg-surface-3 transition"
-            title="Copy selected text (source PDFs are read-only)"
+            title={t('pdf.copyTitle')}
           >
             <CopyIcon className="w-3.5 h-3.5" />
-            Copy
+            {t('pdf.copyTool')}
           </button>
         </div>
 
@@ -646,7 +649,7 @@ export function PresentationTab({
             onClick={() => goToPage(currentPage - 1)}
             disabled={currentPage <= 1}
             className="p-1 rounded text-muted hover:bg-surface-3 disabled:opacity-35"
-            title="Previous page"
+            title={t('pdf.prevPage')}
           >
             <ChevronLeftIcon className="w-4 h-4" />
           </button>
@@ -663,7 +666,7 @@ export function PresentationTab({
             }}
             onBlur={() => setPageInput(String(currentPage))}
             className="w-10 text-center text-xs font-mono border border-line-strong rounded py-0.5 text-fg focus:border-accent-600 focus:outline-none"
-            aria-label="Current page"
+            aria-label={t('pdf.currentPage')}
           />
           <span className="text-xs text-muted font-mono">/ {totalPages}</span>
           <button
@@ -671,7 +674,7 @@ export function PresentationTab({
             onClick={() => goToPage(currentPage + 1)}
             disabled={currentPage >= totalPages}
             className="p-1 rounded text-muted hover:bg-surface-3 disabled:opacity-35"
-            title="Next page"
+            title={t('pdf.nextPage')}
           >
             <ChevronRightIcon className="w-4 h-4" />
           </button>
@@ -683,7 +686,7 @@ export function PresentationTab({
             type="button"
             onClick={zoomOut}
             className="w-6 h-6 rounded text-fg-soft hover:bg-surface-3 text-sm font-medium leading-none"
-            title="Zoom out (Ctrl+-)"
+            title={t('pdf.zoomOut')}
           >
             −
           </button>
@@ -699,10 +702,10 @@ export function PresentationTab({
               }
             }}
             className="text-xs border border-line-strong rounded px-1.5 py-0.5 bg-surface text-fg-soft focus:border-accent-600 focus:outline-none tabular-nums"
-            aria-label="Zoom level"
+            aria-label={t('pdf.zoomLevel')}
           >
-            <option value="fit-width">Fit Width ({zoomPercent}%)</option>
-            <option value="fit-page">Fit Page ({zoomPercent}%)</option>
+            <option value="fit-width">{t('pdf.fitWidth', { percent: zoomPercent })}</option>
+            <option value="fit-page">{t('pdf.fitPage', { percent: zoomPercent })}</option>
             {ZOOM_STEPS.map((z) => (
               <option key={z} value={String(z)}>
                 {Math.round(z * 100)}%
@@ -713,7 +716,7 @@ export function PresentationTab({
             type="button"
             onClick={zoomIn}
             className="w-6 h-6 rounded text-fg-soft hover:bg-surface-3 text-sm font-medium leading-none"
-            title="Zoom in (Ctrl+=)"
+            title={t('pdf.zoomIn')}
           >
             +
           </button>
@@ -728,7 +731,7 @@ export function PresentationTab({
               viewMode === 'scroll' ? 'bg-surface text-fg shadow-xs' : 'text-muted'
             }`}
           >
-            Scroll
+            {t('pdf.scroll')}
           </button>
           <button
             type="button"
@@ -740,7 +743,7 @@ export function PresentationTab({
               viewMode === 'single' ? 'bg-surface text-fg shadow-xs' : 'text-muted'
             }`}
           >
-            Single
+            {t('pdf.single')}
           </button>
         </div>
 
@@ -757,7 +760,7 @@ export function PresentationTab({
                 : 'text-muted hover:bg-surface-3'
             }`}
           >
-            Highlights ({highlights.length})
+            {t('pdf.highlights', { count: highlights.length })}
           </button>
 
           {cohortId && (
@@ -770,14 +773,12 @@ export function PresentationTab({
                     ? 'bg-warning-solid text-white hover:bg-warning'
                     : 'bg-success-soft text-success border border-success-border hover:bg-success-soft'
                 }`}
-                title={isPaused ? 'Resume pace timer' : 'Pause timer during break or Q&A'}
+                title={isPaused ? t('pdf.resumeTitle') : t('pdf.pauseTitle')}
               >
-                {isPaused ? 'Paused' : 'Tracking'}
+                {isPaused ? t('pdf.paused') : t('pdf.tracking')}
               </button>
-              <HelpTip label="How tracking works">
-                Tracking is automatic while you present — every slide change saves your stop point
-                and timing. Press Pause during a break or Q&amp;A so that gap isn't counted; gaps over
-                10 minutes are classified as idle.
+              <HelpTip label={t('pdf.tracking')}>
+                {t('pdf.trackingHelp')}
               </HelpTip>
             </>
           )}
@@ -786,20 +787,20 @@ export function PresentationTab({
             type="button"
             onClick={toggleFullscreen}
             className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs text-fg-soft hover:bg-surface-3 transition"
-            title="Toggle fullscreen"
+            title={t('pdf.toggleFullscreen')}
           >
             <FullscreenIcon className="w-3.5 h-3.5" />
-            {isFullscreen ? 'Exit' : 'Fullscreen'}
+            {isFullscreen ? t('pdf.exit') : t('pdf.fullscreen')}
           </button>
 
           <button
             type="button"
             onClick={() => setShowModePicker(true)}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-primary text-white text-xs font-medium hover:bg-accent-600 transition"
-            title="Detect projector & start presentation"
+            title={t('pdf.presentModeTitle')}
           >
             <ExternalWindowIcon className="w-3.5 h-3.5" />
-            Present Mode
+            {t('pdf.presentMode')}
           </button>
         </div>
       </div>
@@ -858,16 +859,16 @@ export function PresentationTab({
           <aside className="w-72 shrink-0 bg-surface border-l border-line flex flex-col select-text">
             <div className="px-4 py-2.5 border-b border-line flex items-center justify-between">
               <span className="text-xs font-semibold text-fg">
-                Highlights ({highlights.length})
+                {t('pdf.highlights', { count: highlights.length })}
               </span>
               <span className="text-[10px] text-muted">
-                {cohortId ? 'Saved locally' : 'Session only'}
+                {cohortId ? t('pdf.savedLocally') : t('pdf.sessionOnly')}
               </span>
             </div>
             <div className="flex-1 overflow-y-auto p-3 space-y-2">
               {highlights.length === 0 ? (
                 <p className="text-xs text-muted text-center py-8">
-                  Switch to <strong>Highlight</strong> mode and drag over any text to save it here.
+                  {t('pdf.highlightsEmpty')}
                 </p>
               ) : (
                 highlights.map((hl) => (
@@ -885,17 +886,17 @@ export function PresentationTab({
                           className="w-2.5 h-2.5 rounded-full border border-line-strong"
                           style={{ backgroundColor: hl.color }}
                         />
-                        Page {hl.pageNumber}
+                        {t('pdf.pageN', { page: hl.pageNumber })}
                       </button>
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => {
                             void navigator.clipboard.writeText(hl.text);
-                            showToast('Highlight text copied');
+                            showToast(t('pdf.toast.highlightCopied'));
                           }}
                           className="p-1 text-faint hover:text-fg-soft"
-                          title="Copy text"
+                          title={t('pdf.copyText')}
                         >
                           <CopyIcon className="w-3 h-3" />
                         </button>
@@ -903,7 +904,7 @@ export function PresentationTab({
                           type="button"
                           onClick={() => void handleDeleteHighlight(hl.id)}
                           className="p-1 text-faint hover:text-danger"
-                          title="Delete highlight"
+                          title={t('pdf.deleteHighlight')}
                         >
                           <TrashIcon className="w-3 h-3" />
                         </button>
@@ -930,13 +931,15 @@ export function PresentationTab({
         <div className="flex items-center gap-3 min-w-0">
           <span className="truncate font-medium text-fg-soft">{deckName}</span>
           <span>
-            {deck && deck.totalSlides > 0 ? `${deck.totalSlides} pages` : `${totalPages} pages`}
+            {t('common.pages', {
+              count: deck && deck.totalSlides > 0 ? deck.totalSlides : totalPages,
+            })}
           </span>
-          {!cohortId && <span className="text-faint">Standalone (read-only PDF)</span>}
+          {!cohortId && <span className="text-faint">{t('pdf.standalone')}</span>}
         </div>
         <div className="flex items-center gap-3 shrink-0 font-mono">
           <span>
-            Page {currentPage} / {totalPages}
+            {t('pdf.pageN', { page: currentPage })} / {totalPages}
           </span>
           <span>{zoomPercent}%</span>
         </div>

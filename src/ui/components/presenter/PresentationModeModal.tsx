@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { DisplayInfo, PresentationWindowMode } from '../../../types/electron-api';
 import { ExternalWindowIcon, FullscreenIcon, PlayIcon } from '../common/Icons';
+import { useT } from '../../../i18n/LanguageProvider';
 
 interface PresentationModeModalProps {
   open: boolean;
@@ -15,6 +16,7 @@ export function PresentationModeModal({
   onClose,
   onSelectMode,
 }: PresentationModeModalProps) {
+  const { t } = useT();
   const [displays, setDisplays] = useState<DisplayInfo[]>([]);
   const [selectedDisplayId, setSelectedDisplayId] = useState<number | undefined>(undefined);
   const [loading, setLoading] = useState(true);
@@ -58,14 +60,14 @@ export function PresentationModeModal({
       >
         <div className="px-5 py-4 border-b border-line flex items-center justify-between">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-fg">Start Presentation</h2>
+            <h2 className="text-base font-semibold text-fg">{t('present.startTitle')}</h2>
             <p className="text-xs text-muted truncate mt-0.5">{deckName}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="w-7 h-7 rounded-md text-faint hover:bg-surface-3 hover:text-fg-soft flex items-center justify-center"
-            aria-label="Close"
+            aria-label={t('common.close')}
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 12 12">
               <path d="M2 2l8 8M10 2l-8 8" />
@@ -90,17 +92,19 @@ export function PresentationModeModal({
               }`}
             />
             {loading
-              ? 'Checking connected displays…'
+              ? t('present.checkingDisplays')
               : hasExternal
-              ? `External display detected: ${externals.map((d) => `${d.label} (${d.width}×${d.height})`).join(', ')}`
-              : 'No external display / projector detected. Connect HDMI/VGA for dual-screen mode.'}
+              ? t('present.externalDetected', {
+                  list: externals.map((d) => `${d.label} (${d.width}×${d.height})`).join(', '),
+                })
+              : t('present.noExternal')}
           </div>
 
           {/* External display picker when multiple external monitors exist */}
           {externals.length > 1 && (
             <div>
               <label className="block text-xs font-medium text-fg-soft mb-1">
-                Target projector / monitor
+                {t('present.targetDisplay')}
               </label>
               <select
                 value={selectedDisplayId ?? externals[0].id}
@@ -131,14 +135,14 @@ export function PresentationModeModal({
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-semibold text-fg">
-                        Presenter View (Dual-Screen)
+                        {t('present.modeDual')}
                       </span>
                       <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-accent-600 text-white">
-                        Recommended
+                        {t('present.recommended')}
                       </span>
                     </div>
                     <p className="text-xs text-muted mt-0.5">
-                      Projector shows only the clean slide. Your laptop shows current, previous &amp; next slides, speaker notes, timer, and controls.
+                      {t('present.modeDualDesc')}
                     </p>
                   </div>
                 </button>
@@ -152,9 +156,9 @@ export function PresentationModeModal({
                     <FullscreenIcon className="w-5 h-5" />
                   </span>
                   <div>
-                    <p className="text-sm font-medium text-fg">Projector Only (Single Screen)</p>
+                    <p className="text-sm font-medium text-fg">{t('present.modeSingleExternal')}</p>
                     <p className="text-xs text-muted mt-0.5">
-                      Clean fullscreen slide on the external display. Controls hidden by default (press C to show).
+                      {t('present.modeSingleExternalDesc')}
                     </p>
                   </div>
                 </button>
@@ -168,9 +172,9 @@ export function PresentationModeModal({
                     <PlayIcon className="w-4 h-4" />
                   </span>
                   <div>
-                    <p className="text-sm font-medium text-fg">This Screen Only</p>
+                    <p className="text-sm font-medium text-fg">{t('present.modeSingle')}</p>
                     <p className="text-xs text-muted mt-0.5">
-                      Fullscreen slide on your primary display. Controls hidden by default (press C to show).
+                      {t('present.modeSingleDesc')}
                     </p>
                   </div>
                 </button>
@@ -186,9 +190,9 @@ export function PresentationModeModal({
                     <FullscreenIcon className="w-5 h-5" />
                   </span>
                   <div>
-                    <p className="text-sm font-semibold text-fg">Fullscreen Presentation</p>
+                    <p className="text-sm font-semibold text-fg">{t('present.modeFullscreen')}</p>
                     <p className="text-xs text-muted mt-0.5">
-                      Clean slide filling the screen. Controls are hidden by default — press <strong>C</strong> to toggle controls, <strong>Esc</strong> to exit.
+                      {t('present.modeFullscreenDesc')}
                     </p>
                   </div>
                 </button>
@@ -202,9 +206,9 @@ export function PresentationModeModal({
                     <ExternalWindowIcon className="w-5 h-5" />
                   </span>
                   <div>
-                    <p className="text-sm font-medium text-fg">Practice Presenter View</p>
+                    <p className="text-sm font-medium text-fg">{t('present.modePractice')}</p>
                     <p className="text-xs text-muted mt-0.5">
-                      Rehearse with current, previous &amp; next previews, speaker notes, timer, and controls on this screen.
+                      {t('present.modePracticeDesc')}
                     </p>
                   </div>
                 </button>

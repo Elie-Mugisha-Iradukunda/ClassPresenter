@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useT } from '../../../i18n/LanguageProvider';
 
 interface HelpTipProps {
   /** The explanation shown in the popover. */
   children: ReactNode;
-  /** Accessible label for the trigger (default: "How this works"). */
+  /** Accessible label for the trigger (defaults to a translated "How this works"). */
   label?: string;
   /** Popover placement relative to the trigger. */
   side?: 'top' | 'bottom';
@@ -14,9 +15,11 @@ interface HelpTipProps {
  * A small "?" affordance that reveals a short, plain-language explanation of a
  * complex widget. Opens on hover or keyboard focus; also toggles on click/tap.
  */
-export function HelpTip({ children, label = 'How this works', side = 'bottom', className = '' }: HelpTipProps) {
+export function HelpTip({ children, label, side = 'bottom', className = '' }: HelpTipProps) {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
+  const ariaLabel = label ?? t('help.defaultLabel');
 
   useEffect(() => {
     if (!open) return;
@@ -43,7 +46,7 @@ export function HelpTip({ children, label = 'How this works', side = 'bottom', c
     >
       <button
         type="button"
-        aria-label={label}
+        aria-label={ariaLabel}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         onFocus={() => setOpen(true)}

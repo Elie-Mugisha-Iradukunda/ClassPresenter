@@ -65,6 +65,10 @@ export function createSchema(): void {
       day_of_week INTEGER NOT NULL CHECK (day_of_week BETWEEN 0 AND 6),
       start_time  TEXT NOT NULL,
       end_time    TEXT NOT NULL,
+      event_date  TEXT,
+      title       TEXT,
+      description TEXT,
+      remind      INTEGER NOT NULL DEFAULT 0,
       created_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -131,5 +135,19 @@ export function createSchema(): void {
   }
   if (!hasColumn('cohorts', 'room')) {
     database.prepare('ALTER TABLE cohorts ADD COLUMN room TEXT').run();
+  }
+
+  // Backfill schedules: dated events + optional title + reminder flag.
+  if (!hasColumn('schedules', 'event_date')) {
+    database.prepare('ALTER TABLE schedules ADD COLUMN event_date TEXT').run();
+  }
+  if (!hasColumn('schedules', 'title')) {
+    database.prepare('ALTER TABLE schedules ADD COLUMN title TEXT').run();
+  }
+  if (!hasColumn('schedules', 'description')) {
+    database.prepare('ALTER TABLE schedules ADD COLUMN description TEXT').run();
+  }
+  if (!hasColumn('schedules', 'remind')) {
+    database.prepare('ALTER TABLE schedules ADD COLUMN remind INTEGER NOT NULL DEFAULT 0').run();
   }
 }

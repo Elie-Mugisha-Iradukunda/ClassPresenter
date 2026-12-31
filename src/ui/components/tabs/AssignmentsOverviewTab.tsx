@@ -5,6 +5,7 @@ import { AssignmentRepositoryIpc } from '../../../adapters/ipc/assignment.ipc';
 import { CohortRepositoryIpc } from '../../../adapters/ipc/cohort.ipc';
 import { formatShortDate } from '../../utils/format';
 import { ClipboardIcon } from '../common/Icons';
+import { useT } from '../../../i18n/LanguageProvider';
 
 const cohortRepo = new CohortRepositoryIpc();
 const assignmentRepo = new AssignmentRepositoryIpc();
@@ -20,6 +21,7 @@ interface AssignmentsOverviewTabProps {
 }
 
 export function AssignmentsOverviewTab({ onOpenCohortTab }: AssignmentsOverviewTabProps) {
+  const { t, lang } = useT();
   const [rows, setRows] = useState<Row[]>([]);
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
   const [cohortFilter, setCohortFilter] = useState<string>('all');
@@ -71,11 +73,9 @@ export function AssignmentsOverviewTab({ onOpenCohortTab }: AssignmentsOverviewT
           <div>
             <h1 className="text-xl font-semibold text-fg flex items-center gap-2">
               <ClipboardIcon className="w-5 h-5 text-warning" />
-              All Assignments
+              {t('assignOverview.title')}
             </h1>
-            <p className="text-sm text-muted mt-0.5">
-              Deadlines across every cohort. Click a cohort name to add or edit assignments.
-            </p>
+            <p className="text-sm text-muted mt-0.5">{t('assignOverview.subtitle')}</p>
           </div>
           <div className="flex items-center gap-2">
             <select
@@ -83,7 +83,7 @@ export function AssignmentsOverviewTab({ onOpenCohortTab }: AssignmentsOverviewT
               onChange={(e) => setCohortFilter(e.target.value)}
               className="text-xs bg-surface border border-line rounded-md px-2.5 py-1.5 text-fg-soft focus:outline-none focus:border-accent-600"
             >
-              <option value="all">All cohorts</option>
+              <option value="all">{t('assignOverview.allCohorts')}</option>
               {cohorts.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
@@ -100,7 +100,7 @@ export function AssignmentsOverviewTab({ onOpenCohortTab }: AssignmentsOverviewT
                       : 'text-muted hover:bg-surface-3'
                   }`}
                 >
-                  {status}
+                  {t(`assignOverview.filter.${status}` as 'assignOverview.filter.all')}
                 </button>
               ))}
             </div>
@@ -109,20 +109,20 @@ export function AssignmentsOverviewTab({ onOpenCohortTab }: AssignmentsOverviewT
 
         <div className="bg-surface rounded-xl border border-line overflow-hidden">
           {loading ? (
-            <div className="py-12 text-center text-sm text-faint">Loading assignments…</div>
+            <div className="py-12 text-center text-sm text-faint">{t('assignOverview.loading')}</div>
           ) : filtered.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted">
-              No assignments match the current filter.
+              {t('assignOverview.noMatch')}
             </div>
           ) : (
             <table className="w-full text-sm">
               <thead className="bg-surface-2 border-b border-line text-xs text-muted uppercase tracking-wider">
                 <tr>
-                  <th className="px-4 py-2.5 text-left font-medium">Title</th>
-                  <th className="px-4 py-2.5 text-left font-medium">Cohort</th>
-                  <th className="px-4 py-2.5 text-left font-medium">Released</th>
-                  <th className="px-4 py-2.5 text-left font-medium">Due</th>
-                  <th className="px-4 py-2.5 text-left font-medium">Status</th>
+                  <th className="px-4 py-2.5 text-left font-medium">{t('assignOverview.colTitle')}</th>
+                  <th className="px-4 py-2.5 text-left font-medium">{t('assignOverview.colCohort')}</th>
+                  <th className="px-4 py-2.5 text-left font-medium">{t('assignOverview.colReleased')}</th>
+                  <th className="px-4 py-2.5 text-left font-medium">{t('assignOverview.colDue')}</th>
+                  <th className="px-4 py-2.5 text-left font-medium">{t('assignOverview.colStatus')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -144,18 +144,18 @@ export function AssignmentsOverviewTab({ onOpenCohortTab }: AssignmentsOverviewT
                       </button>
                     </td>
                     <td className="px-4 py-3 text-xs text-muted">
-                      {formatShortDate(assignment.releaseDate)}
+                      {formatShortDate(assignment.releaseDate, lang)}
                     </td>
                     <td className="px-4 py-3 text-xs font-mono text-fg-soft">
-                      {formatShortDate(assignment.dueDate)}
+                      {formatShortDate(assignment.dueDate, lang)}
                     </td>
                     <td className="px-4 py-3">
                       {!assignment.dueDate ? (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-surface-3 text-muted">No due date</span>
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-surface-3 text-muted">{t('assignOverview.noDue')}</span>
                       ) : isOverdue ? (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-danger-soft text-danger border border-danger-border font-medium">Overdue</span>
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-danger-soft text-danger border border-danger-border font-medium">{t('home.overdue')}</span>
                       ) : (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-success-soft text-success border border-success-border">Upcoming</span>
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-success-soft text-success border border-success-border">{t('assignOverview.upcoming')}</span>
                       )}
                     </td>
                   </tr>

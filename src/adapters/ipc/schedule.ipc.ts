@@ -21,9 +21,13 @@ export class ScheduleRepositoryIpc implements ScheduleRepository {
     return api.createSchedule({
       id: input.id,
       cohortId: input.cohortId,
-      dayOfWeek: input.dayOfWeek,
       startTime: input.startTime,
       endTime: input.endTime,
+      eventDate: input.eventDate ?? null,
+      title: input.title ?? null,
+      description: input.description ?? null,
+      remind: input.remind ?? false,
+      dayOfWeek: input.dayOfWeek,
     });
   }
 
@@ -32,6 +36,10 @@ export class ScheduleRepositoryIpc implements ScheduleRepository {
       ...(input.dayOfWeek !== undefined && { dayOfWeek: input.dayOfWeek }),
       ...(input.startTime !== undefined && { startTime: input.startTime }),
       ...(input.endTime !== undefined && { endTime: input.endTime }),
+      ...(input.eventDate !== undefined && { eventDate: input.eventDate }),
+      ...(input.title !== undefined && { title: input.title }),
+      ...(input.description !== undefined && { description: input.description }),
+      ...(input.remind !== undefined && { remind: input.remind }),
     });
   }
 
