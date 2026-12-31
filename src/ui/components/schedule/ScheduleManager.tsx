@@ -4,6 +4,7 @@ import { ScheduleRepositoryIpc } from '../../../adapters/ipc/schedule.ipc';
 import { scheduleDurationHours } from '../../utils/format';
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../common/Icons';
 import { HelpTip } from '../common/HelpTip';
+import { useT } from '../../../i18n/LanguageProvider';
 
 const scheduleRepo = new ScheduleRepositoryIpc();
 
@@ -68,6 +69,7 @@ interface ScheduleManagerProps {
 }
 
 export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
+  const { t } = useT();
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [view, setView] = useState<CalView>('day');
   const [anchor, setAnchor] = useState<string>(() => toDateStr(new Date()));
@@ -85,9 +87,9 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
     try {
       setSchedules(await scheduleRepo.listByCohort(cohortId));
     } catch (err) {
-      notify('Error loading schedule: ' + (err as Error).message, 'err');
+      notify(t('schedule.errorLoad', { msg: (err as Error).message }), 'err');
     }
-  }, [cohortId, notify]);
+  }, [cohortId, notify, t]);
 
   useEffect(() => {
     void load();
@@ -150,7 +152,7 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
           description: popover.description.trim() || null,
           remind: popover.remind,
         });
-        notify('Class updated.');
+        notify(t('schedule.updated'));
       } else {
         const weeks = Math.max(1, Math.min(52, Math.floor(popover.repeatWeeks) || 1));
         for (let w = 0; w < weeks; w += 1) {
@@ -234,7 +236,7 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
             onClick={(e) => openNew(dateStr, h, e.currentTarget.getBoundingClientRect())}
             style={{ height: ROW_PX }}
             className="group block w-full border-b border-line transition hover:bg-surface-2"
-            aria-label={`Add a class on ${dateStr} at ${padHour(h)}`}
+            aria-label={t('schedule.addAria', { date: dateStr, time: padHour(h) })}
           >
             <span className="flex h-full items-center justify-center text-faint opacity-0 transition group-hover:opacity-100">
               <PlusIcon className="w-3.5 h-3.5" />
@@ -251,9 +253,9 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
               onClick={(e) => openEdit(s, e.currentTarget.getBoundingClientRect())}
               style={{ top: topPx + 1, height: heightPx - 2 }}
               className="absolute inset-x-0.5 z-10 overflow-hidden rounded-md border border-accent-600/40 bg-sky-soft px-1.5 py-1 text-left text-[10px] leading-tight text-fg transition hover:border-accent-600"
-              title={`${s.title ?? 'Class'} · ${s.startTime}–${s.endTime}${s.remind ? ' · reminder' : ''}`}
+              title={`${s.title ?? t('schedule.classWord')} · ${s.startTime}–${s.endTime}${s.remind ? ' · reminder' : ''}`}
             >
-              <span className="block truncate font-semibold text-fg">{s.title || 'Class'}</span>
+              <span className="block truncate font-semibold text-fg">{s.title || t('schedule.classWord')}</span>
               <span className="block font-mono text-accent-600">
                 {s.startTime}–{s.endTime}
               </span>
@@ -269,14 +271,10 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-1.5 text-base font-semibold text-fg">
-            Teaching Schedule
-            <HelpTip label="About the schedule">
-              Classes are entered on real dates. Click a time cell to add one, or a block to edit it.
-              "Repeat weekly" creates the following weeks for you. Untick "Remind" to keep a class out
-              of today's reminders.
-            </HelpTip>
+            {t('schedule.title')}
+            <HelpTip label={t('schedule.title')}>{t('schedule.help')}</HelpTip>
           </h2>
-          <p className="mt-0.5 text-xs text-muted">Dated classes for this cohort. Reminders follow the tick-box.</p>
+          <p className="mt-0.5 text-xs text-muted">{t('schedule.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -290,7 +288,7 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
                   view === v ? 'bg-surface text-fg shadow-xs' : 'text-muted hover:text-fg'
                 }`}
               >
-                {v}
+                {t(`schedule.view.${v}` as 'schedule.view.day')}
               </button>
             ))}
           </div>
@@ -319,13 +317,13 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
 
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => shift(-1)} className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label="Previous">
+          <button type="button" onClick={() => shift(-1)} className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label={t('common.prev')}>
             <ChevronLeftIcon className="w-4 h-4" />
           </button>
           <button type="button" onClick={() => setAnchor(today)} className="rounded-md border border-line px-2.5 py-1 text-xs font-medium text-fg-soft hover:bg-surface-2">
-            Today
+            {t('common.today')}
           </button>
-          <button type="button" onClick={() => shift(1)} className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label="Next">
+          <button type="button" onClick={() => shift(1)} className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label={t('common.next')}>
             <ChevronRightIcon className="w-4 h-4" />
           </button>
         </div>
@@ -353,7 +351,8 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
                 const isToday = dateStr === today;
                 return (
                   <div key={label} className={`px-2 py-1.5 text-center text-[11px] font-semibold ${isToday ? 'text-accent-600' : 'text-muted'}`}>
-                    {label} <span className="font-normal text-faint">{parseDate(dateStr).getDate()}</span>
+                    {t(`weekdayShort.${i === 6 ? 0 : i + 1}` as 'weekdayShort.0')}{' '}
+                    <span className="font-normal text-faint">{parseDate(dateStr).getDate()}</span>
                   </div>
                 );
               })}
@@ -402,13 +401,13 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
               type="text"
               value={popover.title}
               onChange={(e) => setPopover({ ...popover, title: e.target.value })}
-              placeholder="Add title"
+              placeholder={t('schedule.addTitle')}
               className="mb-2 w-full border-b border-line pb-1.5 text-base font-medium text-fg focus:border-accent-600 focus:outline-none"
             />
             <textarea
               value={popover.description}
               onChange={(e) => setPopover({ ...popover, description: e.target.value })}
-              placeholder="Add description"
+              placeholder={t('schedule.addDescription')}
               rows={2}
               className="mb-3 w-full resize-none rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-sm text-fg focus:border-accent-600 focus:outline-none"
             />
@@ -430,31 +429,31 @@ export function ScheduleManager({ cohortId }: ScheduleManagerProps) {
               {!popover.id && (
                 <div className="flex items-center gap-2">
                   <span className="w-4 text-muted">🔁</span>
-                  <label className="text-xs text-fg-soft">Repeat weekly for</label>
+                  <label className="text-xs text-fg-soft">{t('schedule.repeatFor')}</label>
                   <input type="number" min={1} max={52} value={popover.repeatWeeks}
                     onChange={(e) => setPopover({ ...popover, repeatWeeks: Number(e.target.value) })}
                     className="w-14 rounded-md border border-line-strong bg-surface px-2 py-1 text-sm tabular-nums focus:border-accent-600 focus:outline-none" />
-                  <span className="text-xs text-fg-soft">week(s)</span>
+                  <span className="text-xs text-fg-soft">{t('schedule.weeks')}</span>
                 </div>
               )}
               <label className="flex items-center gap-2 text-xs text-fg-soft">
                 <input type="checkbox" checked={popover.remind} onChange={(e) => setPopover({ ...popover, remind: e.target.checked })}
                   className="h-3.5 w-3.5 accent-accent-600" />
-                Remind me (today's classes)
+                {t('schedule.remind')}
               </label>
             </div>
 
             <div className="mt-4 flex items-center gap-2">
               <button type="submit" className="rounded-md bg-primary px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-primary-hover">
-                {popover.id ? 'Save' : 'Add'}
+                {popover.id ? t('common.save') : t('common.add')}
               </button>
               <button type="button" onClick={() => setPopover(null)} className="rounded-md bg-line px-3.5 py-1.5 text-xs font-medium text-fg-soft transition hover:bg-line-strong">
-                Cancel
+                {t('common.cancel')}
               </button>
               {popover.id && (
                 <button type="button" onClick={() => void handleDelete(popover.id!)}
                   className="ml-auto rounded-md border border-danger-border px-3 py-1.5 text-xs font-medium text-danger transition hover:bg-danger-soft">
-                  Delete
+                  {t('common.delete')}
                 </button>
               )}
             </div>
@@ -474,6 +473,7 @@ interface MonthGridProps {
 }
 
 function MonthGrid({ anchor, today, eventsForDate, onPickDay, onAddAt }: MonthGridProps) {
+  const { t } = useT();
   const first = parseDate(`${anchor.slice(0, 7)}-01`);
   const gridStart = startOfWeek(toDateStr(first));
   const cells = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
@@ -481,9 +481,9 @@ function MonthGrid({ anchor, today, eventsForDate, onPickDay, onAddAt }: MonthGr
 
   return (
     <div className="grid grid-cols-7 gap-1">
-      {DAY_SHORT.map((d) => (
-        <div key={d} className="pb-1 text-center text-[10px] font-semibold uppercase tracking-wider text-muted">
-          {d}
+      {DAY_SHORT.map((_, i) => (
+        <div key={i} className="pb-1 text-center text-[10px] font-semibold uppercase tracking-wider text-muted">
+          {t(`weekdayShort.${i === 6 ? 0 : i + 1}` as 'weekdayShort.0')}
         </div>
       ))}
       {cells.map((dateStr) => {
@@ -510,7 +510,7 @@ function MonthGrid({ anchor, today, eventsForDate, onPickDay, onAddAt }: MonthGr
                 type="button"
                 onClick={(e) => onAddAt(dateStr, 8, e.currentTarget.getBoundingClientRect())}
                 className="text-faint opacity-0 transition group-hover:opacity-100 hover:text-fg"
-                aria-label={`Add a class on ${dateStr}`}
+                aria-label={t('schedule.addAria', { date: dateStr, time: padHour(8) })}
               >
                 <PlusIcon className="w-3 h-3" />
               </button>
@@ -522,9 +522,9 @@ function MonthGrid({ anchor, today, eventsForDate, onPickDay, onAddAt }: MonthGr
                   type="button"
                   onClick={(e) => onPickDay(dateStr)}
                   className="block w-full truncate rounded bg-sky-soft px-1 py-0.5 text-left text-[10px] text-fg hover:bg-sky-soft/70"
-                  title={`${s.title ?? 'Class'} ${s.startTime}`}
+                  title={`${s.title ?? t('schedule.classWord')} ${s.startTime}`}
                 >
-                  <span className="font-mono text-accent-600">{s.startTime}</span> {s.title || 'Class'}
+                  <span className="font-mono text-accent-600">{s.startTime}</span> {s.title || t('schedule.classWord')}
                 </button>
               ))}
               {events.length > 2 && <span className="block px-1 text-[10px] text-faint">+{events.length - 2} more</span>}

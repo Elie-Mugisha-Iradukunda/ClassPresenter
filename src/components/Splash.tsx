@@ -1,14 +1,17 @@
+import { useT } from '../i18n/LanguageProvider';
+
 function readVersion(): string {
   return new URLSearchParams(window.location.search).get('version') ?? '1.0.0';
 }
 
 export function Splash() {
+  const { t } = useT();
   const version = readVersion();
 
   return (
     <div
       role="status"
-      aria-label="Starting Class Progress Presenter"
+      aria-label={t('splash.aria')}
       className="relative flex h-screen w-screen select-none flex-col justify-between overflow-hidden bg-brand-900 px-8 py-7 text-brand-50"
     >
       {/* Subtle drafting grid for texture; keeps the splash brand-only */}
@@ -65,17 +68,17 @@ export function Splash() {
         </svg>
         <div>
           <h1 className="text-[21px] font-semibold leading-tight tracking-tight">
-            Class Progress Presenter
+            {t('splash.title')}
           </h1>
           <p className="mt-1 text-[13px] text-brand-400">
-            Know where every cohort stopped.
+            {t('splash.tagline')}
           </p>
         </div>
       </div>
 
       <div className="relative">
         <div className="mb-2 flex items-baseline justify-between text-[11px] uppercase tracking-[0.18em] text-brand-400">
-          <span>Starting presenter</span>
+          <span>{t('splash.starting')}</span>
           <span className="normal-case tracking-normal tabular-nums">
             v{version}
           </span>
