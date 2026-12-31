@@ -190,7 +190,7 @@ function recordPauseResume(session: PresentationSession, paused: boolean): void 
   session.lastSlideChangeAt = now;
 }
 
-function closeSession(session: PresentationSession): void {
+function closeSession(session: PresentationSession, flushTiming = true): void {
   if (session.closed) return;
   session.closed = true;
 
@@ -208,7 +208,7 @@ function closeSession(session: PresentationSession): void {
     sessionByContentsId.delete(session.consoleContentsId);
   }
 
-  if (session.cohortId && !session.paused) {
+  if (flushTiming && session.cohortId && !session.paused) {
     const now = Date.now();
     const durationMs = Math.max(0, now - session.lastSlideChangeAt);
     if (durationMs > 0) {
@@ -344,6 +344,7 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
         displayId?: number;
       }
     ) => {
+      let createdSession: PresentationSession | null = null;
       try {
         const resolvedCohortId = cohortId ?? null;
         let initialSlide = 1;
@@ -375,6 +376,7 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
           consoleDisplayId: null,
           closed: false,
         };
+        createdSession = session;
 
         const preloadPath = path.join(__dirname, '..', 'renderer', 'preload.js');
 
@@ -463,6 +465,12 @@ export function registerPdfIpcHandlers(db: Database.Database): void {
         return { success: true, windowId: session.audienceWindow?.id };
       } catch (err) {
         console.error('[pdf:open-presentation] Error creating window:', err);
+        // If the session was created, tear down any window that already opened so a
+        // failed dual-screen start never strands a fullscreen window on the projector.
+        // Skip the timing flush: the presentation never actually started.
+        if (createdSession) {
+          closeSession(createdSession, false);
+        }
         return { success: false, error: (err as Error).message };
       }
     }
