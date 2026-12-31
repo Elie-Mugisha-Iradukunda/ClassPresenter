@@ -1,6 +1,9 @@
 import { useState, useCallback, useEffect, type ReactNode } from 'react';
 import type { Tab } from './tab-types';
 import { ThemeToggle } from '../common/ThemeToggle';
+import { LanguageToggle } from '../common/LanguageToggle';
+import { useT } from '../../../i18n/LanguageProvider';
+import type { TranslationKey } from '../../../i18n';
 import {
   CalendarIcon,
   ClipboardIcon,
@@ -21,13 +24,13 @@ interface TabBarProps {
   onNewTab: (action: NewTabAction) => void;
 }
 
-const NEW_TAB_ITEMS: Array<{ action: NewTabAction; label: string; icon: ReactNode }> = [
-  { action: 'pdf', label: 'Open PDF', icon: <FilePdfIcon className="w-4 h-4 text-danger" /> },
-  { action: 'cohort', label: 'New Cohort', icon: <PlusIcon className="w-4 h-4 text-success" /> },
-  { action: 'cohorts', label: 'Cohorts', icon: <UsersIcon className="w-4 h-4 text-fg-soft" /> },
-  { action: 'assignments', label: 'Assignments', icon: <ClipboardIcon className="w-4 h-4 text-warning" /> },
-  { action: 'schedule', label: 'Schedule', icon: <CalendarIcon className="w-4 h-4 text-info" /> },
-  { action: 'pace', label: 'Pace Overview', icon: <ClockIcon className="w-4 h-4 text-purple" /> },
+const NEW_TAB_ITEMS: Array<{ action: NewTabAction; labelKey: TranslationKey; icon: ReactNode }> = [
+  { action: 'pdf', labelKey: 'newtab.openPdf', icon: <FilePdfIcon className="w-4 h-4 text-danger" /> },
+  { action: 'cohort', labelKey: 'newtab.newCohort', icon: <PlusIcon className="w-4 h-4 text-success" /> },
+  { action: 'cohorts', labelKey: 'newtab.cohorts', icon: <UsersIcon className="w-4 h-4 text-fg-soft" /> },
+  { action: 'assignments', labelKey: 'newtab.assignments', icon: <ClipboardIcon className="w-4 h-4 text-warning" /> },
+  { action: 'schedule', labelKey: 'newtab.schedule', icon: <CalendarIcon className="w-4 h-4 text-info" /> },
+  { action: 'pace', labelKey: 'newtab.pace', icon: <ClockIcon className="w-4 h-4 text-purple" /> },
 ];
 
 const FIRST_HOME_TAB_ID = 'home-1';
@@ -100,6 +103,7 @@ export function TabBar({
 }: TabBarProps) {
   const [isMaximized, setIsMaximized] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const { t } = useT();
 
   const electronAPI = window.electronAPI;
 
@@ -195,7 +199,7 @@ export function TabBar({
               }`}
             >
               <TabTypeBadge type={tab.type} />
-              <span className="truncate">{isFirstHome ? 'Home' : tab.title}</span>
+              <span className="truncate">{isFirstHome ? t('tab.home') : tab.title}</span>
 
               {isClosable && (
                 <button
@@ -233,7 +237,7 @@ export function TabBar({
           aria-label="New tab"
           aria-haspopup="menu"
           aria-expanded={menuOpen}
-          title="New tab"
+          title={t('tab.newTab')}
         >
           <PlusIcon className="w-3.5 h-3.5" />
         </button>
@@ -257,7 +261,7 @@ export function TabBar({
                   className="w-full flex items-center gap-2.5 px-3 py-1.5 text-[13px] text-fg-soft hover:bg-surface-3 transition text-left"
                 >
                   {item.icon}
-                  {item.label}
+                  {t(item.labelKey)}
                 </button>
               ))}
             </div>
@@ -265,8 +269,9 @@ export function TabBar({
         )}
       </div>
 
-      {/* Theme switcher */}
-      <div className="flex items-center h-full px-1.5 app-no-drag shrink-0">
+      {/* Theme + language switchers */}
+      <div className="flex items-center gap-1.5 h-full px-1.5 app-no-drag shrink-0">
+        <LanguageToggle />
         <ThemeToggle />
       </div>
 
@@ -276,8 +281,8 @@ export function TabBar({
           type="button"
           onClick={() => void handleMinimize()}
           className="w-11 h-full flex items-center justify-center text-muted hover:bg-chrome-hover hover:text-fg transition"
-          title="Minimize"
-          aria-label="Minimize window"
+          title={t('window.minimize')}
+          aria-label={t('window.minimize')}
         >
           <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 12 12">
             <path d="M1 6h10" />
@@ -287,8 +292,8 @@ export function TabBar({
           type="button"
           onClick={() => void handleMaximize()}
           className="w-11 h-full flex items-center justify-center text-muted hover:bg-chrome-hover hover:text-fg transition"
-          title={isMaximized ? 'Restore Down' : 'Maximize'}
-          aria-label={isMaximized ? 'Restore window' : 'Maximize window'}
+          title={isMaximized ? t('window.restore') : t('window.maximize')}
+          aria-label={isMaximized ? t('window.restore') : t('window.maximize')}
         >
           {isMaximized ? (
             <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={1.4} viewBox="0 0 12 12">
@@ -305,8 +310,8 @@ export function TabBar({
           type="button"
           onClick={() => void handleClose()}
           className="w-11 h-full flex items-center justify-center text-muted hover:bg-[#e81123] hover:text-white transition"
-          title="Close"
-          aria-label="Close window"
+          title={t('window.close')}
+          aria-label={t('window.close')}
         >
           <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 12 12">
             <path d="M2 2l8 8M10 2l-8 8" />
