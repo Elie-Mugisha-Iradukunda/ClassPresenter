@@ -74,9 +74,13 @@ export function MainContent() {
     (tabId: string) => {
       if (tabId === HOME_TAB_ID) return;
       setTabs((prev) => {
+        const closedIndex = prev.findIndex((t) => t.id === tabId);
         const remaining = prev.filter((t) => t.id !== tabId);
         if (activeTabId === tabId) {
-          setActiveTabId(remaining.length > 0 ? remaining[0].id : HOME_TAB_ID);
+          // Activate the neighbour (to the right, else to the left) instead of always
+          // snapping back to Home. Home is always present at index 0.
+          const neighbour = remaining[closedIndex] ?? remaining[closedIndex - 1] ?? remaining[0];
+          setActiveTabId(neighbour ? neighbour.id : HOME_TAB_ID);
         }
         return remaining;
       });
@@ -88,9 +92,11 @@ export function MainContent() {
   const closeTabsForDeck = useCallback(
     (deckId: string) => {
       setTabs((prev) => {
+        const activeIndex = activeTabId ? prev.findIndex((t) => t.id === activeTabId) : -1;
         const remaining = prev.filter((t) => t.deckId !== deckId);
         if (activeTabId && prev.some((t) => t.id === activeTabId && t.deckId === deckId)) {
-          setActiveTabId(remaining.length > 0 ? remaining[0].id : HOME_TAB_ID);
+          const neighbour = remaining[activeIndex] ?? remaining[activeIndex - 1] ?? remaining[0];
+          setActiveTabId(neighbour ? neighbour.id : HOME_TAB_ID);
         }
         return remaining;
       });
