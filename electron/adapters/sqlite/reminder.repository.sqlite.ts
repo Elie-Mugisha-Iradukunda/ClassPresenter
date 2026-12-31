@@ -47,20 +47,37 @@ export class ReminderRepositorySqlite implements ReminderRepository {
   }
 
   getScheduleToday(cohortId: string): Promise<Reminder[]> {
-    const today = new Date().getDay(); // 0 = Sunday, 1 = Monday, etc.
+    const now = new Date();
+    const todayDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+      now.getDate()
+    ).padStart(2, '0')}`;
+    const today = now.getDay(); // 0 = Sunday … 6 = Saturday
 
-    return this.scheduleRepo.forDay(cohortId, today).then((schedules) =>
-      Promise.resolve(
-        schedules.map((s) => ({
-          id: s.id,
-          type: 'schedule' as ReminderType,
-          title: `${s.dayOfWeek === today ? 'Today' : ''} Class`.trim() || 'Class',
-          dueDate: null,
-          dayOfWeek: s.dayOfWeek,
-          startTime: s.startTime,
-          endTime: s.endTime,
-        }))
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM schedules
+         WHERE cohort_id = ? AND remind = 1
+           AND (event_date = ? OR (event_date IS NULL AND day_of_week = ?))
+         ORDER BY start_time ASC`
       )
+      .all(cohortId, todayDate, today) as Array<{
+        id: string;
+        title: string | null;
+        day_of_week: number;
+        start_time: string;
+        end_time: string;
+      }>;
+
+    return Promise.resolve(
+      rows.map((s) => ({
+        id: s.id,
+        type: 'schedule' as ReminderType,
+        title: s.title || 'Class',
+        dueDate: null,
+        dayOfWeek: s.day_of_week,
+        startTime: s.start_time,
+        endTime: s.end_time,
+      }))
     );
   }
 }
