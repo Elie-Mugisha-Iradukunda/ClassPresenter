@@ -18,6 +18,7 @@ import {
   PlusIcon,
   UsersIcon,
 } from '../common/Icons';
+import { LogoMark } from '../common/Logo';
 
 const cohortRepo = new CohortRepositoryIpc();
 const deckRepo = new DeckRepositoryIpc();
@@ -146,12 +147,15 @@ export function HomeTab({
       {/* WPS-style left navigation rail */}
       <aside className="w-56 shrink-0 bg-surface border-r border-line flex flex-col justify-between py-4 px-3">
         <div className="space-y-1">
-          <div className="px-2.5 pb-3 mb-2 border-b border-line">
-            <div className="text-[13px] font-semibold text-fg leading-tight">
-              {t('home.brandTitle')}
-            </div>
-            <div className="text-[11px] text-muted mt-0.5">
-              {t('home.brandSubtitle')}
+          <div className="flex items-center gap-2.5 px-2.5 pb-3 mb-2 border-b border-line">
+            <LogoMark size={30} title="" />
+            <div>
+              <div className="text-[13px] font-semibold text-fg leading-tight">
+                {t('home.brandTitle')}
+              </div>
+              <div className="text-[11px] text-muted mt-0.5">
+                {t('home.brandSubtitle')}
+              </div>
             </div>
           </div>
 

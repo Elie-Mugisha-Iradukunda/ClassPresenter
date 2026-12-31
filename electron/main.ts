@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain, Menu } from 'electron';
 import path from 'node:path';
+import fs from 'node:fs';
 import { buildMenuTemplate } from './menu';
 import { installSecurityGuards } from './security';
 import { initDatabase, closeDatabase } from './db';
@@ -12,9 +13,13 @@ let splashWindow: BrowserWindow | null = null;
 const isDev = process.env.NODE_ENV === 'development';
 const VITE_DEV_URL = 'http://localhost:5173';
 
+// App icon (window/taskbar). Generated from the logo; optional at runtime.
+const iconPath = path.join(__dirname, '..', '..', 'assets', 'icon.png');
+const windowIcon = fs.existsSync(iconPath) ? iconPath : undefined;
+
 // Keep the splash visible just long enough to read as an intentional launch
 // screen instead of a flicker (well under the 2-second target).
-const MIN_SPLASH_MS = 1200;
+const MIN_SPLASH_MS = 1900;
 
 let launchStartedAt = 0;
 
@@ -53,6 +58,7 @@ function createSplashWindow(): void {
     skipTaskbar: true,
     alwaysOnTop: true,
     backgroundColor: '#0f172a',
+    icon: windowIcon,
     show: false,
     webPreferences: {
       // The splash needs no IPC, so it gets no preload script.
@@ -84,6 +90,7 @@ function createMainWindow(): void {
     height: 800,
     show: false, // revealed once the page is ready and the splash has had its moment
     backgroundColor: '#f8fafc',
+    icon: windowIcon,
     frame: false, // custom title bar: tabs + window controls at the top
     autoHideMenuBar: true, // hidden by default; press Alt to toggle on Windows/Linux
     webPreferences: {
