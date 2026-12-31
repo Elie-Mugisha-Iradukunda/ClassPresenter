@@ -196,18 +196,18 @@ export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
   }, [isTrackingRef.current, cohortId, deckId, currentSlide, recordStoppingPoint, recordTimingEvent]);
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow">
+    <div className="bg-surface p-6 rounded-lg shadow">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xl font-semibold">Tracking</h2>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={openPdfForDeck}
-            className="px-3 py-1 rounded bg-brand-900 text-white text-xs font-medium hover:bg-brand-800 transition"
+            className="px-3 py-1 rounded bg-primary text-white text-xs font-medium hover:bg-primary-hover transition"
           >
             Open Fullscreen
           </button>
-          <span className="px-2 py-1 rounded-full bg-brand-500 text-white text-xs font-bold">
+          <span className="px-2 py-1 rounded-full bg-slate-solid text-white text-xs font-bold">
             LIVE — Auto-saving
           </span>
         </div>
@@ -219,33 +219,33 @@ export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
             <label className="block text-sm font-medium mb-1">Deck</label>
             <input
               type="text"
-              className="w-full border border-brand-300 rounded px-3 py-2 focus:border-brand-500 focus:outline-none"
+              className="w-full border border-line-strong rounded px-3 py-2 focus:border-line-strong focus:outline-none"
               value={deckId}
               readOnly
               placeholder="Deck ID"
             />
           </div>
-          <div className="p-4 bg-brand-50 rounded-lg border border-brand-200">
-            <p className="text-xs text-brand-500 uppercase mb-2">Keyboard Controls</p>
-            <ul className="text-sm text-brand-900 space-y-1">
+          <div className="p-4 bg-surface-2 rounded-lg border border-line">
+            <p className="text-xs text-muted uppercase mb-2">Keyboard Controls</p>
+            <ul className="text-sm text-fg space-y-1">
               <li>← ↑ PageUp: Previous slide</li>
               <li>→ ↓ Space PageDown: Next slide</li>
               <li>Home: First slide</li>
             </ul>
-            <p className="mt-2 text-xs text-brand-500">
+            <p className="mt-2 text-xs text-muted">
               Tracking is automatic — every slide change is saved.
             </p>
           </div>
         </div>
 
         <div className="space-y-4">
-          <div className="flex items-center justify-between p-4 bg-brand-900 rounded-lg text-white">
+          <div className="flex items-center justify-between p-4 bg-primary rounded-lg text-white">
             <div>
-              <p className="text-xs text-brand-400 uppercase">Current Slide</p>
+              <p className="text-xs text-faint uppercase">Current Slide</p>
               <p className="text-3xl font-bold">{currentSlide}</p>
             </div>
             <div className="text-right">
-              <p className="text-xs text-brand-400 uppercase">
+              <p className="text-xs text-faint uppercase">
                 Auto-saving on change
               </p>
             </div>
@@ -255,21 +255,21 @@ export function ProgressTracker({ cohortId, deckId }: ProgressTrackerProps) {
             <button
               onClick={prevSlide}
               disabled={!isAutoTracking || currentSlide <= 0}
-              className="flex-1 bg-brand-600 text-white py-3 rounded hover:bg-brand-700 disabled:opacity-50 transition"
+              className="flex-1 bg-slate-solid text-white py-3 rounded hover:bg-line-strong disabled:opacity-50 transition"
             >
               ← Previous
             </button>
             <button
               onClick={nextSlide}
               disabled={!isAutoTracking}
-              className="flex-1 bg-brand-600 text-white py-3 rounded hover:bg-brand-700 disabled:opacity-50 transition"
+              className="flex-1 bg-slate-solid text-white py-3 rounded hover:bg-line-strong disabled:opacity-50 transition"
             >
               Next →
             </button>
           </div>
         </div>
       </div>
-      {message && <p className="mt-4 text-brand-600 text-sm">{message}</p>}
+      {message && <p className="mt-4 text-muted text-sm">{message}</p>}
       <PresentationModeModal
         open={showModePicker}
         deckName={pickerDeck?.name ?? deckId}

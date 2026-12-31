@@ -249,7 +249,7 @@ export function MainContent() {
         );
       case 'cohort':
         if (!tab.cohortId) {
-          return <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">Invalid cohort tab</div>;
+          return <div className="flex-1 flex items-center justify-center text-muted text-sm">Invalid cohort tab</div>;
         }
         return (
           <CohortTab
@@ -261,7 +261,7 @@ export function MainContent() {
         );
       case 'presentation':
         if (!tab.deckId) {
-          return <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">Invalid presentation tab</div>;
+          return <div className="flex-1 flex items-center justify-center text-muted text-sm">Invalid presentation tab</div>;
         }
         return (
           <PresentationTab
@@ -275,7 +275,7 @@ export function MainContent() {
         );
       default:
         return (
-          <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">
+          <div className="flex-1 flex items-center justify-center text-muted text-sm">
             Tab content not available for type: {tab.type}
           </div>
         );
@@ -283,7 +283,7 @@ export function MainContent() {
   };
 
   return (
-    <div className="h-screen bg-[#f3f6fa] flex flex-col pt-10 overflow-hidden">
+    <div className="h-screen bg-canvas flex flex-col pt-10 overflow-hidden">
       <TabBar
         tabs={tabs}
         activeTabId={activeTabId ?? ''}

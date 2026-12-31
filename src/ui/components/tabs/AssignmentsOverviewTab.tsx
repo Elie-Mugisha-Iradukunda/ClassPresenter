@@ -65,15 +65,15 @@ export function AssignmentsOverviewTab({ onOpenCohortTab }: AssignmentsOverviewT
   });
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#f3f6fa] p-6">
+    <div className="flex-1 overflow-y-auto bg-canvas p-6">
       <div className="max-w-5xl mx-auto space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold text-slate-900 flex items-center gap-2">
-              <ClipboardIcon className="w-5 h-5 text-[#d97706]" />
+            <h1 className="text-xl font-semibold text-fg flex items-center gap-2">
+              <ClipboardIcon className="w-5 h-5 text-warning" />
               All Assignments
             </h1>
-            <p className="text-sm text-slate-500 mt-0.5">
+            <p className="text-sm text-muted mt-0.5">
               Deadlines across every cohort. Click a cohort name to add or edit assignments.
             </p>
           </div>
@@ -81,14 +81,14 @@ export function AssignmentsOverviewTab({ onOpenCohortTab }: AssignmentsOverviewT
             <select
               value={cohortFilter}
               onChange={(e) => setCohortFilter(e.target.value)}
-              className="text-xs bg-white border border-[#d0d9e4] rounded-md px-2.5 py-1.5 text-slate-700 focus:outline-none focus:border-accent-600"
+              className="text-xs bg-surface border border-line rounded-md px-2.5 py-1.5 text-fg-soft focus:outline-none focus:border-accent-600"
             >
               <option value="all">All cohorts</option>
               {cohorts.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
-            <div className="inline-flex rounded-md border border-[#d0d9e4] bg-white p-0.5 text-xs">
+            <div className="inline-flex rounded-md border border-line bg-surface p-0.5 text-xs">
               {(['all', 'overdue', 'upcoming'] as const).map((status) => (
                 <button
                   key={status}
@@ -96,8 +96,8 @@ export function AssignmentsOverviewTab({ onOpenCohortTab }: AssignmentsOverviewT
                   onClick={() => setStatusFilter(status)}
                   className={`px-2.5 py-1 rounded capitalize transition ${
                     statusFilter === status
-                      ? 'bg-[#0f172a] text-white font-medium'
-                      : 'text-slate-600 hover:bg-slate-100'
+                      ? 'bg-primary text-white font-medium'
+                      : 'text-muted hover:bg-surface-3'
                   }`}
                 >
                   {status}
@@ -107,16 +107,16 @@ export function AssignmentsOverviewTab({ onOpenCohortTab }: AssignmentsOverviewT
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#d8e0ea] overflow-hidden">
+        <div className="bg-surface rounded-xl border border-line overflow-hidden">
           {loading ? (
-            <div className="py-12 text-center text-sm text-slate-400">Loading assignments…</div>
+            <div className="py-12 text-center text-sm text-faint">Loading assignments…</div>
           ) : filtered.length === 0 ? (
-            <div className="py-12 text-center text-sm text-slate-500">
+            <div className="py-12 text-center text-sm text-muted">
               No assignments match the current filter.
             </div>
           ) : (
             <table className="w-full text-sm">
-              <thead className="bg-[#f8fafc] border-b border-slate-200 text-xs text-slate-500 uppercase tracking-wider">
+              <thead className="bg-surface-2 border-b border-line text-xs text-muted uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-2.5 text-left font-medium">Title</th>
                   <th className="px-4 py-2.5 text-left font-medium">Cohort</th>
@@ -125,37 +125,37 @@ export function AssignmentsOverviewTab({ onOpenCohortTab }: AssignmentsOverviewT
                   <th className="px-4 py-2.5 text-left font-medium">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {filtered.map(({ assignment, cohort, isOverdue }) => (
-                  <tr key={assignment.id} className="hover:bg-slate-50/80">
+                  <tr key={assignment.id} className="hover:bg-surface-2/80">
                     <td className="px-4 py-3">
-                      <div className="font-medium text-slate-900">{assignment.title}</div>
+                      <div className="font-medium text-fg">{assignment.title}</div>
                       {assignment.description && (
-                        <div className="text-xs text-slate-500 truncate max-w-md">{assignment.description}</div>
+                        <div className="text-xs text-muted truncate max-w-md">{assignment.description}</div>
                       )}
                     </td>
                     <td className="px-4 py-3">
                       <button
                         type="button"
                         onClick={() => onOpenCohortTab(cohort.id, cohort.name)}
-                        className="text-xs font-medium text-accent-700 hover:underline"
+                        className="text-xs font-medium text-sky hover:underline"
                       >
                         {cohort.name}
                       </button>
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
+                    <td className="px-4 py-3 text-xs text-muted">
                       {formatShortDate(assignment.releaseDate)}
                     </td>
-                    <td className="px-4 py-3 text-xs font-mono text-slate-700">
+                    <td className="px-4 py-3 text-xs font-mono text-fg-soft">
                       {formatShortDate(assignment.dueDate)}
                     </td>
                     <td className="px-4 py-3">
                       {!assignment.dueDate ? (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">No due date</span>
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-surface-3 text-muted">No due date</span>
                       ) : isOverdue ? (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 font-medium">Overdue</span>
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-danger-soft text-danger border border-danger-border font-medium">Overdue</span>
                       ) : (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Upcoming</span>
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-success-soft text-success border border-success-border">Upcoming</span>
                       )}
                     </td>
                   </tr>

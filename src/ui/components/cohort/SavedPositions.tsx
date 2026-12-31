@@ -51,32 +51,32 @@ export function SavedPositions({ cohortId, onResume }: SavedPositionsProps) {
   }, [cohortId, loadPositions]);
 
   return (
-    <div className="bg-white rounded-xl border border-[#d8e0ea] p-5">
-      <h2 className="text-base font-semibold text-slate-900">Saved Stopping Points</h2>
-      <p className="text-xs text-slate-500 mt-0.5 mb-4">
+    <div className="bg-surface rounded-xl border border-line p-5">
+      <h2 className="text-base font-semibold text-fg">Saved Stopping Points</h2>
+      <p className="text-xs text-muted mt-0.5 mb-4">
         Jump straight back to where this cohort stopped in any PDF.
       </p>
       {positions.length === 0 ? (
-        <p className="text-xs text-slate-500 text-center py-6 bg-[#f8fafc] rounded-lg border border-dashed border-[#cbd5e1]">
+        <p className="text-xs text-muted text-center py-6 bg-surface-2 rounded-lg border border-dashed border-line-strong">
           No saved stopping points yet. Open a PDF to start automatic tracking.
         </p>
       ) : (
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-line">
           {positions.map((p) => {
             const deck = decksById[p.deckId];
             const total = deck?.totalSlides ?? 0;
             return (
               <div key={p.id} className="py-2.5 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-7 h-7 rounded bg-red-50 text-[#dc2626] flex items-center justify-center shrink-0">
+                  <span className="w-7 h-7 rounded bg-danger-soft text-danger flex items-center justify-center shrink-0">
                     <FilePdfIcon className="w-4 h-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-900 truncate">
+                    <p className="text-sm font-medium text-fg truncate">
                       {deck?.name ?? p.deckId}
                     </p>
-                    <p className="text-xs text-slate-500 tabular-nums">
-                      Slide <span className="font-semibold text-slate-800">{p.slideNumber}</span>
+                    <p className="text-xs text-muted tabular-nums">
+                      Slide <span className="font-semibold text-fg">{p.slideNumber}</span>
                       {total > 0 ? ` / ${total}` : ''} · {formatRelativeTime(p.updatedAt)}
                     </p>
                   </div>
@@ -84,7 +84,7 @@ export function SavedPositions({ cohortId, onResume }: SavedPositionsProps) {
                 <button
                   type="button"
                   onClick={() => onResume(p.deckId, p.slideNumber)}
-                  className="inline-flex items-center gap-1 bg-[#0f172a] text-white px-3 py-1.5 rounded-md hover:bg-accent-600 text-xs font-medium transition shrink-0"
+                  className="inline-flex items-center gap-1 bg-primary text-white px-3 py-1.5 rounded-md hover:bg-accent-600 text-xs font-medium transition shrink-0"
                 >
                   <PlayIcon className="w-3 h-3" />
                   Resume
@@ -94,7 +94,7 @@ export function SavedPositions({ cohortId, onResume }: SavedPositionsProps) {
           })}
         </div>
       )}
-      {message && <p className="mt-3 text-xs text-red-600">{message}</p>}
+      {message && <p className="mt-3 text-xs text-danger">{message}</p>}
     </div>
   );
 }

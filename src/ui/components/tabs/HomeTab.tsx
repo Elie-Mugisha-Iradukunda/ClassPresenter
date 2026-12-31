@@ -140,15 +140,15 @@ export function HomeTab({
   }, [loadDashboard]);
 
   return (
-    <div className="flex flex-1 min-h-0 bg-[#f3f6fa]">
+    <div className="flex flex-1 min-h-0 bg-canvas">
       {/* WPS-style left navigation rail */}
-      <aside className="w-56 shrink-0 bg-white border-r border-[#d8e0ea] flex flex-col justify-between py-4 px-3">
+      <aside className="w-56 shrink-0 bg-surface border-r border-line flex flex-col justify-between py-4 px-3">
         <div className="space-y-1">
-          <div className="px-2.5 pb-3 mb-2 border-b border-slate-100">
-            <div className="text-[13px] font-semibold text-slate-900 leading-tight">
+          <div className="px-2.5 pb-3 mb-2 border-b border-line">
+            <div className="text-[13px] font-semibold text-fg leading-tight">
               Class Presenter
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
+            <div className="text-[11px] text-muted mt-0.5">
               Offline-first workspace
             </div>
           </div>
@@ -156,7 +156,7 @@ export function HomeTab({
           <button
             type="button"
             onClick={onOpenCohortForm}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 mb-2 rounded-lg bg-[#0f172a] text-white text-[13px] font-medium hover:bg-[#1e293b] transition"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 mb-2 rounded-lg bg-primary text-white text-[13px] font-medium hover:bg-primary-hover transition"
           >
             <PlusIcon className="w-4 h-4" />
             New Cohort
@@ -165,56 +165,56 @@ export function HomeTab({
           <button
             type="button"
             onClick={onOpenStandalonePresenter}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 mb-3 rounded-lg border border-[#d0d9e4] bg-white text-slate-800 text-[13px] font-medium hover:bg-slate-50 transition"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 mb-3 rounded-lg border border-line bg-surface text-fg text-[13px] font-medium hover:bg-surface-2 transition"
           >
-            <FilePdfIcon className="w-4 h-4 text-[#dc2626]" />
+            <FilePdfIcon className="w-4 h-4 text-danger" />
             Open PDF
           </button>
 
           <div className="pt-1 space-y-0.5">
-            <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-md bg-accent-100/70 text-accent-700 text-[13px] font-medium">
+            <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-md bg-sky-soft/70 text-sky text-[13px] font-medium">
               <HomeIcon className="w-4 h-4" />
               Home
             </div>
             <button
               type="button"
               onClick={onOpenCohortsTab}
-              className="w-full flex items-center justify-between px-2.5 py-2 rounded-md text-slate-700 hover:bg-slate-100 text-[13px] transition"
+              className="w-full flex items-center justify-between px-2.5 py-2 rounded-md text-fg-soft hover:bg-surface-3 text-[13px] transition"
             >
               <span className="flex items-center gap-2.5">
-                <UsersIcon className="w-4 h-4 text-slate-500" />
+                <UsersIcon className="w-4 h-4 text-muted" />
                 Cohorts
               </span>
-              <span className="text-[11px] text-slate-500 tabular-nums">{cohortCount}</span>
+              <span className="text-[11px] text-muted tabular-nums">{cohortCount}</span>
             </button>
             <button
               type="button"
               onClick={onOpenAssignments}
-              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-slate-700 hover:bg-slate-100 text-[13px] transition"
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-fg-soft hover:bg-surface-3 text-[13px] transition"
             >
-              <ClipboardIcon className="w-4 h-4 text-[#d97706]" />
+              <ClipboardIcon className="w-4 h-4 text-warning" />
               Assignments
             </button>
             <button
               type="button"
               onClick={onOpenSchedule}
-              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-slate-700 hover:bg-slate-100 text-[13px] transition"
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-fg-soft hover:bg-surface-3 text-[13px] transition"
             >
-              <CalendarIcon className="w-4 h-4 text-[#2563eb]" />
+              <CalendarIcon className="w-4 h-4 text-info" />
               Schedule
             </button>
             <button
               type="button"
               onClick={onOpenPace}
-              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-slate-700 hover:bg-slate-100 text-[13px] transition"
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-fg-soft hover:bg-surface-3 text-[13px] transition"
             >
-              <ClockIcon className="w-4 h-4 text-[#7c3aed]" />
+              <ClockIcon className="w-4 h-4 text-purple" />
               Pace Overview
             </button>
           </div>
         </div>
 
-        <div className="px-2.5 pt-3 border-t border-slate-100 text-[11px] text-slate-500">
+        <div className="px-2.5 pt-3 border-t border-line text-[11px] text-muted">
           {todayClasses.length} {todayClasses.length === 1 ? 'class' : 'classes'} today ·{' '}
           {deadlines.filter((d) => d.isOverdue).length} overdue
         </div>
@@ -226,45 +226,45 @@ export function HomeTab({
           {/* Header */}
           <div className="flex items-end justify-between">
             <div>
-              <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">
+              <h1 className="text-2xl font-semibold text-fg tracking-tight">
                 Start
               </h1>
-              <p className="text-sm text-slate-500 mt-0.5">
+              <p className="text-sm text-muted mt-0.5">
                 Pick up where you stopped, check today&apos;s classes, or open a PDF.
               </p>
             </div>
-            <span className="text-xs text-slate-500 bg-white border border-[#d8e0ea] px-2.5 py-1 rounded-full">
+            <span className="text-xs text-muted bg-surface border border-line px-2.5 py-1 rounded-full">
               {new Date().toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}
             </span>
           </div>
 
           {/* Resume Recent */}
-          <section className="bg-white rounded-xl border border-[#d8e0ea] p-5">
+          <section className="bg-surface rounded-xl border border-line p-5">
             <div className="flex items-center justify-between mb-3.5">
-              <h2 className="text-sm font-semibold text-slate-900">Resume recent decks</h2>
+              <h2 className="text-sm font-semibold text-fg">Resume recent decks</h2>
               <button
                 type="button"
                 onClick={onOpenCohortsTab}
-                className="text-xs text-accent-700 hover:underline font-medium"
+                className="text-xs text-sky hover:underline font-medium"
               >
                 View all cohorts
               </button>
             </div>
 
             {loading ? (
-              <div className="py-8 text-center text-sm text-slate-400">Loading recent sessions…</div>
+              <div className="py-8 text-center text-sm text-faint">Loading recent sessions…</div>
             ) : recentItems.length === 0 ? (
-              <div className="py-6 px-4 rounded-lg bg-[#f8fafc] border border-dashed border-[#cbd5e1] flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="py-6 px-4 rounded-lg bg-surface-2 border border-dashed border-line-strong flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div>
-                  <p className="text-sm font-medium text-slate-800">No recent presentations yet</p>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-sm font-medium text-fg">No recent presentations yet</p>
+                  <p className="text-xs text-muted mt-0.5">
                     Create a cohort, import a PDF, and your stopping point will appear right here.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={cohortCount > 0 ? onOpenCohortsTab : onOpenCohortForm}
-                  className="px-4 py-2 rounded-lg bg-[#0f172a] text-white text-xs font-medium hover:bg-[#1e293b] transition shrink-0"
+                  className="px-4 py-2 rounded-lg bg-primary text-white text-xs font-medium hover:bg-primary-hover transition shrink-0"
                 >
                   {cohortCount > 0 ? 'Open Cohorts' : 'Create Cohort'}
                 </button>
@@ -279,20 +279,20 @@ export function HomeTab({
                   return (
                     <div
                       key={`${cohort.id}-${deck.id}`}
-                      className="group p-3.5 rounded-lg border border-slate-200 hover:border-accent-600/50 hover:bg-slate-50/70 transition flex items-center gap-3"
+                      className="group p-3.5 rounded-lg border border-line hover:border-accent-600/50 hover:bg-surface-2/70 transition flex items-center gap-3"
                     >
-                      <span className="w-9 h-10 rounded-md bg-red-50 border border-red-100 text-[#dc2626] flex items-center justify-center shrink-0">
+                      <span className="w-9 h-10 rounded-md bg-danger-soft border border-danger-border text-danger flex items-center justify-center shrink-0">
                         <FilePdfIcon className="w-5 h-5" />
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <p className="text-sm font-medium text-slate-900 truncate">{deck.name}</p>
+                          <p className="text-sm font-medium text-fg truncate">{deck.name}</p>
                         </div>
-                        <p className="text-xs text-slate-500 truncate mt-0.5">
+                        <p className="text-xs text-muted truncate mt-0.5">
                           <button
                             type="button"
                             onClick={() => onOpenCohortTab(cohort.id, cohort.name)}
-                            className="hover:text-accent-700 hover:underline"
+                            className="hover:text-sky hover:underline"
                           >
                             {cohort.name}
                           </button>
@@ -305,7 +305,7 @@ export function HomeTab({
                           {formatRelativeTime(updatedAt)}
                         </p>
                         {deck.totalSlides > 0 && (
-                          <div className="mt-2 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                          <div className="mt-2 h-1.5 w-full rounded-full bg-line overflow-hidden">
                             <div
                               className="h-full rounded-full bg-accent-600 transition-all"
                               style={{ width: `${pct}%` }}
@@ -316,7 +316,7 @@ export function HomeTab({
                       <button
                         type="button"
                         onClick={() => onResumeDeck(deck.id, cohort.id)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0f172a] text-white text-xs font-medium hover:bg-accent-600 transition shrink-0"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-white text-xs font-medium hover:bg-accent-600 transition shrink-0"
                         title={`Resume ${deck.name} at slide ${slideNumber}`}
                       >
                         <PlayIcon className="w-3 h-3" />
@@ -331,39 +331,39 @@ export function HomeTab({
 
           {/* Today's Classes + Upcoming Deadlines */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <section className="bg-white rounded-xl border border-[#d8e0ea] p-5">
+            <section className="bg-surface rounded-xl border border-line p-5">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                  <CalendarIcon className="w-4 h-4 text-[#2563eb]" />
+                <h2 className="text-sm font-semibold text-fg flex items-center gap-2">
+                  <CalendarIcon className="w-4 h-4 text-info" />
                   Today&apos;s classes
                 </h2>
                 <button
                   type="button"
                   onClick={onOpenSchedule}
-                  className="text-xs text-accent-700 hover:underline font-medium"
+                  className="text-xs text-sky hover:underline font-medium"
                 >
                   Full timetable
                 </button>
               </div>
               {todayClasses.length === 0 ? (
-                <p className="text-xs text-slate-500 py-4 text-center">No classes scheduled for today.</p>
+                <p className="text-xs text-muted py-4 text-center">No classes scheduled for today.</p>
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-line">
                   {todayClasses.map(({ cohort, reminder }) => (
                     <button
                       key={reminder.id}
                       type="button"
                       onClick={() => onOpenCohortTab(cohort.id, cohort.name)}
-                      className="w-full py-2.5 flex items-center justify-between text-left hover:bg-slate-50 -mx-2 px-2 rounded-md transition"
+                      className="w-full py-2.5 flex items-center justify-between text-left hover:bg-surface-2 -mx-2 px-2 rounded-md transition"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-slate-900 truncate">{cohort.name}</p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-sm font-medium text-fg truncate">{cohort.name}</p>
+                        <p className="text-xs text-muted">
                           {cohort.type}
                           {cohort.room ? ` · Room ${cohort.room}` : ''}
                         </p>
                       </div>
-                      <span className="text-xs font-mono font-medium text-slate-700 bg-slate-100 px-2 py-1 rounded shrink-0">
+                      <span className="text-xs font-mono font-medium text-fg-soft bg-surface-3 px-2 py-1 rounded shrink-0">
                         {reminder.startTime} – {reminder.endTime}
                       </span>
                     </button>
@@ -372,40 +372,40 @@ export function HomeTab({
               )}
             </section>
 
-            <section className="bg-white rounded-xl border border-[#d8e0ea] p-5">
+            <section className="bg-surface rounded-xl border border-line p-5">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                  <ClipboardIcon className="w-4 h-4 text-[#d97706]" />
+                <h2 className="text-sm font-semibold text-fg flex items-center gap-2">
+                  <ClipboardIcon className="w-4 h-4 text-warning" />
                   Upcoming &amp; overdue assignments
                 </h2>
                 <button
                   type="button"
                   onClick={onOpenAssignments}
-                  className="text-xs text-accent-700 hover:underline font-medium"
+                  className="text-xs text-sky hover:underline font-medium"
                 >
                   All assignments
                 </button>
               </div>
               {deadlines.length === 0 ? (
-                <p className="text-xs text-slate-500 py-4 text-center">No deadlines in the next 7 days.</p>
+                <p className="text-xs text-muted py-4 text-center">No deadlines in the next 7 days.</p>
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-line">
                   {deadlines.map(({ cohort, reminder, isOverdue }) => (
                     <button
                       key={reminder.id}
                       type="button"
                       onClick={() => onOpenCohortTab(cohort.id, cohort.name)}
-                      className="w-full py-2.5 flex items-center justify-between text-left hover:bg-slate-50 -mx-2 px-2 rounded-md transition gap-3"
+                      className="w-full py-2.5 flex items-center justify-between text-left hover:bg-surface-2 -mx-2 px-2 rounded-md transition gap-3"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-slate-900 truncate">{reminder.title}</p>
-                        <p className="text-xs text-slate-500 truncate">{cohort.name}</p>
+                        <p className="text-sm font-medium text-fg truncate">{reminder.title}</p>
+                        <p className="text-xs text-muted truncate">{cohort.name}</p>
                       </div>
                       <span
                         className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${
                           isOverdue
-                            ? 'bg-red-50 text-red-700 border border-red-200'
-                            : 'bg-amber-50 text-amber-800 border border-amber-200'
+                            ? 'bg-danger-soft text-danger border border-danger-border'
+                            : 'bg-warning-soft text-warning border border-warning-border'
                         }`}
                       >
                         {isOverdue ? 'Overdue · ' : ''}
@@ -420,56 +420,56 @@ export function HomeTab({
 
           {/* Quick Tools */}
           <section>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted mb-3">
               Quick tools
             </h2>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <button
                 type="button"
                 onClick={onOpenCohortsTab}
-                className="p-4 rounded-xl bg-white border border-[#d8e0ea] hover:border-accent-600/50 hover:shadow-xs transition text-left"
+                className="p-4 rounded-xl bg-surface border border-line hover:border-accent-600/50 hover:shadow-xs transition text-left"
               >
-                <span className="w-9 h-9 rounded-lg bg-sky-50 text-[#0284c7] flex items-center justify-center mb-3">
+                <span className="w-9 h-9 rounded-lg bg-sky-soft text-sky flex items-center justify-center mb-3">
                   <UsersIcon className="w-5 h-5" />
                 </span>
-                <p className="text-sm font-semibold text-slate-900">Cohorts</p>
-                <p className="text-xs text-slate-500 mt-0.5">Manage classes &amp; materials</p>
+                <p className="text-sm font-semibold text-fg">Cohorts</p>
+                <p className="text-xs text-muted mt-0.5">Manage classes &amp; materials</p>
               </button>
 
               <button
                 type="button"
                 onClick={onOpenStandalonePresenter}
-                className="p-4 rounded-xl bg-white border border-[#d8e0ea] hover:border-red-400/60 hover:shadow-xs transition text-left"
+                className="p-4 rounded-xl bg-surface border border-line hover:border-danger-border/60 hover:shadow-xs transition text-left"
               >
-                <span className="w-9 h-9 rounded-lg bg-red-50 text-[#dc2626] flex items-center justify-center mb-3">
+                <span className="w-9 h-9 rounded-lg bg-danger-soft text-danger flex items-center justify-center mb-3">
                   <FilePdfIcon className="w-5 h-5" />
                 </span>
-                <p className="text-sm font-semibold text-slate-900">Present PDF</p>
-                <p className="text-xs text-slate-500 mt-0.5">Open any PDF without tracking</p>
+                <p className="text-sm font-semibold text-fg">Present PDF</p>
+                <p className="text-xs text-muted mt-0.5">Open any PDF without tracking</p>
               </button>
 
               <button
                 type="button"
                 onClick={onOpenAssignments}
-                className="p-4 rounded-xl bg-white border border-[#d8e0ea] hover:border-amber-400/60 hover:shadow-xs transition text-left"
+                className="p-4 rounded-xl bg-surface border border-line hover:border-warning-border/60 hover:shadow-xs transition text-left"
               >
-                <span className="w-9 h-9 rounded-lg bg-amber-50 text-[#d97706] flex items-center justify-center mb-3">
+                <span className="w-9 h-9 rounded-lg bg-warning-soft text-warning flex items-center justify-center mb-3">
                   <ClipboardIcon className="w-5 h-5" />
                 </span>
-                <p className="text-sm font-semibold text-slate-900">Assignments</p>
-                <p className="text-xs text-slate-500 mt-0.5">Deadlines across all cohorts</p>
+                <p className="text-sm font-semibold text-fg">Assignments</p>
+                <p className="text-xs text-muted mt-0.5">Deadlines across all cohorts</p>
               </button>
 
               <button
                 type="button"
                 onClick={onOpenSchedule}
-                className="p-4 rounded-xl bg-white border border-[#d8e0ea] hover:border-blue-400/60 hover:shadow-xs transition text-left"
+                className="p-4 rounded-xl bg-surface border border-line hover:border-info-border/60 hover:shadow-xs transition text-left"
               >
-                <span className="w-9 h-9 rounded-lg bg-blue-50 text-[#2563eb] flex items-center justify-center mb-3">
+                <span className="w-9 h-9 rounded-lg bg-info-soft text-info flex items-center justify-center mb-3">
                   <CalendarIcon className="w-5 h-5" />
                 </span>
-                <p className="text-sm font-semibold text-slate-900">Schedule</p>
-                <p className="text-xs text-slate-500 mt-0.5">Weekly teaching timetable</p>
+                <p className="text-sm font-semibold text-fg">Schedule</p>
+                <p className="text-xs text-muted mt-0.5">Weekly teaching timetable</p>
               </button>
             </div>
           </section>

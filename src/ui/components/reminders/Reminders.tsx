@@ -52,27 +52,27 @@ export function Reminders({ cohortId }: RemindersProps) {
   const totalItems = upcomingAssignments.length + scheduleToday.length;
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow">
+    <div className="bg-surface p-6 rounded-lg shadow">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-semibold text-brand-900">Reminders</h2>
-          <p className="text-sm text-brand-600">
+          <h2 className="text-xl font-semibold text-fg">Reminders</h2>
+          <p className="text-sm text-muted">
             Upcoming deadlines and today's classes
           </p>
         </div>
         {totalItems > 0 && (
-          <span className="px-2 py-1 rounded-full bg-brand-500 text-white text-xs font-bold">
+          <span className="px-2 py-1 rounded-full bg-slate-solid text-white text-xs font-bold">
             {totalItems}
           </span>
         )}
       </div>
 
       {loading ? (
-        <p className="text-brand-600 text-center py-8">Loading reminders...</p>
+        <p className="text-muted text-center py-8">Loading reminders...</p>
       ) : totalItems === 0 ? (
         <div className="text-center py-8">
-          <p className="text-brand-600">No upcoming reminders.</p>
-          <p className="text-xs text-brand-400 mt-2">
+          <p className="text-muted">No upcoming reminders.</p>
+          <p className="text-xs text-faint mt-2">
             Create assignments or schedule entries to see reminders here.
           </p>
         </div>
@@ -80,16 +80,16 @@ export function Reminders({ cohortId }: RemindersProps) {
         <div className="space-y-6">
           {upcomingAssignments.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-brand-900 mb-3 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-red-500"></span>
+              <h3 className="text-sm font-semibold text-fg mb-3 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-danger-solid"></span>
                 Upcoming Assignments
               </h3>
-              <table className="w-full border-collapse border border-brand-200">
+              <table className="w-full border-collapse border border-line">
                 <thead>
-                  <tr className="bg-brand-50 text-brand-600">
-                    <th className="border border-brand-200 px-4 py-2 text-left text-sm">Assignment</th>
-                    <th className="border border-brand-200 px-4 py-2 text-left text-sm">Due Date</th>
-                    <th className="border border-brand-200 px-4 py-2 text-left text-sm">Status</th>
+                  <tr className="bg-surface-2 text-muted">
+                    <th className="border border-line px-4 py-2 text-left text-sm">Assignment</th>
+                    <th className="border border-line px-4 py-2 text-left text-sm">Due Date</th>
+                    <th className="border border-line px-4 py-2 text-left text-sm">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -97,30 +97,30 @@ export function Reminders({ cohortId }: RemindersProps) {
                     const overdue = isOverdue(a.dueDate);
                     const days = daysUntil(a.dueDate);
                     return (
-                      <tr key={a.id} className={`hover:bg-brand-50 border-b border-brand-100 ${
-                        overdue ? 'bg-red-50' : ''
+                      <tr key={a.id} className={`hover:bg-surface-2 border-b border-line ${
+                        overdue ? 'bg-danger-soft' : ''
                       }`}>
-                        <td className="border border-brand-200 px-4 py-2 text-sm font-medium">
+                        <td className="border border-line px-4 py-2 text-sm font-medium">
                           {a.title}
                         </td>
-                        <td className="border border-brand-200 px-4 py-2 text-sm">
+                        <td className="border border-line px-4 py-2 text-sm">
                           {a.dueDate ? (
-                            <span className={`font-mono ${overdue ? 'text-red-600 font-bold' : 'text-brand-900'}`}>
+                            <span className={`font-mono ${overdue ? 'text-danger font-bold' : 'text-fg'}`}>
                               {a.dueDate}
                             </span>
                           ) : (
-                            <span className="text-brand-400">—</span>
+                            <span className="text-faint">—</span>
                           )}
                         </td>
-                        <td className="border border-brand-200 px-4 py-2 text-sm">
+                        <td className="border border-line px-4 py-2 text-sm">
                           {overdue ? (
-                            <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded">Overdue</span>
+                            <span className="text-xs bg-danger-soft text-danger px-2 py-0.5 rounded">Overdue</span>
                           ) : days === 0 ? (
-                            <span className="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded">Due Today</span>
+                            <span className="text-xs bg-warning-soft text-warning px-2 py-0.5 rounded">Due Today</span>
                           ) : days === 1 ? (
-                            <span className="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded">Due Tomorrow</span>
+                            <span className="text-xs bg-warning-soft text-warning px-2 py-0.5 rounded">Due Tomorrow</span>
                           ) : (
-                            <span className="text-xs bg-brand-100 text-brand-900 px-2 py-0.5 rounded">
+                            <span className="text-xs bg-surface-3 text-fg px-2 py-0.5 rounded">
                               Due in {days} days
                             </span>
                           )}
@@ -135,16 +135,16 @@ export function Reminders({ cohortId }: RemindersProps) {
 
           {scheduleToday.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-brand-900 mb-3 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-brand-500"></span>
+              <h3 className="text-sm font-semibold text-fg mb-3 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-slate-solid"></span>
                 Today's Classes
               </h3>
-              <table className="w-full border-collapse border border-brand-200">
+              <table className="w-full border-collapse border border-line">
                 <thead>
-                  <tr className="bg-brand-50 text-brand-600">
-                    <th className="border border-brand-200 px-4 py-2 text-left text-sm">Day</th>
-                    <th className="border border-brand-200 px-4 py-2 text-left text-sm">Time</th>
-                    <th className="border border-brand-200 px-4 py-2 text-left text-sm">Duration</th>
+                  <tr className="bg-surface-2 text-muted">
+                    <th className="border border-line px-4 py-2 text-left text-sm">Day</th>
+                    <th className="border border-line px-4 py-2 text-left text-sm">Time</th>
+                    <th className="border border-line px-4 py-2 text-left text-sm">Duration</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -154,14 +154,14 @@ export function Reminders({ cohortId }: RemindersProps) {
                     const durationMs = end.getTime() - start.getTime();
                     const durationHours = (durationMs / (1000 * 60 * 60)).toFixed(1);
                     return (
-                      <tr key={s.id} className="hover:bg-brand-50 border-b border-brand-100">
-                        <td className="border border-brand-200 px-4 py-2 text-sm font-medium">
+                      <tr key={s.id} className="hover:bg-surface-2 border-b border-line">
+                        <td className="border border-line px-4 py-2 text-sm font-medium">
                           {s.dayOfWeek !== undefined ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][s.dayOfWeek] : 'Unknown'}
                         </td>
-                        <td className="border border-brand-200 px-4 py-2 text-sm font-mono text-brand-900">
+                        <td className="border border-line px-4 py-2 text-sm font-mono text-fg">
                           {s.startTime} – {s.endTime}
                         </td>
-                        <td className="border border-brand-200 px-4 py-2 text-sm text-brand-600">
+                        <td className="border border-line px-4 py-2 text-sm text-muted">
                           {durationHours} hours
                         </td>
                       </tr>
@@ -175,7 +175,7 @@ export function Reminders({ cohortId }: RemindersProps) {
       )}
 
       {message && (
-        <p className="mt-4 text-brand-600 text-sm">{message}</p>
+        <p className="mt-4 text-muted text-sm">{message}</p>
       )}
     </div>
   );
